@@ -233,6 +233,12 @@ h2.h1{font-size:clamp(32px,min(4.4vw,8vh),56px);line-height:1.05;letter-spacing:
 .plan .terms{font-size:12px;color:var(--text-3)}
 .plan ul{list-style:none;display:grid;gap:5px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
 .plan li{position:relative;padding-left:20px;font-size:13px;line-height:1.4;color:var(--text-2)}
+.plan .incl{display:none;align-items:center;gap:8px;margin-top:12px;font-size:13px;color:var(--text-2)}
+.plan .incl:hover{color:var(--text)}
+.plan .incl .plus{position:relative;width:10px;height:10px;transition:transform .3s var(--ease)}
+.plan .incl .plus::before,.plan .incl .plus::after{content:"";position:absolute;left:0;top:4.25px;width:10px;height:1.5px;border-radius:1px;background:currentColor}
+.plan .incl .plus::after{transform:rotate(90deg)}
+.plan.open .incl .plus{transform:rotate(45deg)}
 .plan li::before{content:"";position:absolute;left:1px;top:5px;width:9px;height:5px;border-left:1.5px solid var(--accent);border-bottom:1.5px solid var(--accent);transform:rotate(-45deg)}
 .cmpwrap{margin-top:8px;overflow-x:auto}
 .cmp{width:100%;border-collapse:collapse;font-size:13px}
@@ -256,6 +262,25 @@ h2.h1{font-size:clamp(32px,min(4.4vw,8vh),56px);line-height:1.05;letter-spacing:
 
 noscript p{padding:16px 0;color:var(--text-2)}
 
+@media (min-width:981px) and (max-height:780px){
+  header{padding:16px 0 6px}
+  .in{padding:8px 0 10px}
+  h2{font-size:clamp(24px,2.6vw,30px)}
+  .sub{margin-top:6px}
+  .diag{margin-top:14px;padding:12px 20px}
+  .diag .price{font-size:22px}
+  .toolbar{margin-top:8px}
+  .plans{margin-top:8px}
+  .plan{padding:14px 20px 16px}
+  .plan .price{margin-top:4px;font-size:24px}
+  .plan ul{gap:3px;margin-top:10px;padding-top:10px}
+  .plan li{font-size:12.5px}
+  .feats{margin-top:18px}
+  .feat>button{padding:12px 0}
+  .sec{margin-top:20px}
+  .secitem{padding:12px 0 13px}
+  .flow{margin-top:22px}
+}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
 /* responsive */
@@ -294,6 +319,9 @@ noscript p{padding:16px 0;color:var(--text-2)}
   .demo-foot{flex-direction:column;align-items:flex-start;gap:12px}
   .seclist{grid-template-columns:1fr}
   .diag{grid-template-columns:1fr;gap:10px}
+  .plans{gap:10px}
+  .plan:not(.rec) .incl{display:inline-flex}
+  .plan:not(.rec):not(.open) ul,.plan:not(.rec):not(.open) .terms{display:none}
   .diag .price{text-align:left}
   .diag .price small{display:inline;margin-left:8px}
   .feat>button>:nth-child(3){display:none}
@@ -433,11 +461,11 @@ noscript p{padding:16px 0;color:var(--text-2)}
         </div>
         <div id="planCards" class="plans">
           <article class="plan" data-plan="starter"><div class="ph"><h3>Starter</h3><span class="tag">Recomendado</span></div><p class="tagline">Primeiro caso de uso</p><p class="price">R$ 2.900<small>/mês</small></p><p class="terms">Cobrança mensal · sem fidelidade</p>
-            <ul><li>1 caso de uso em produção</li><li>Ambiente privado compartilhado no Brasil</li><li>Modelos abertos selecionados</li><li>Base de conhecimento (RAG) e API padrão OpenAI</li><li>Logs e custos por equipe · suporte em horário comercial</li></ul></article>
+            <ul id="plan-starter"><li>1 caso de uso em produção</li><li>Ambiente privado compartilhado no Brasil</li><li>Modelos abertos selecionados</li><li>Base de conhecimento (RAG) e API padrão OpenAI</li><li>Logs e custos por equipe · suporte em horário comercial</li></ul><button class="incl" aria-expanded="false" aria-controls="plan-starter"><span class="plus" aria-hidden="true"></span><span>Ver o que inclui</span></button></article>
           <article class="plan" data-plan="pro"><div class="ph"><h3>Pro</h3><span class="tag">Recomendado</span></div><p class="tagline">Operação com governança</p><p class="price">R$ 7.900<small>/mês</small></p><p class="terms">Cobrança mensal · sem fidelidade</p>
-            <ul><li>Até 5 casos de uso em produção</li><li>Ambiente dedicado (VPC)</li><li>RAG, agentes e OCR inclusos</li><li>Modelos abertos + fronteira sob contrato</li><li>SSO e trilha de auditoria completa · SLA 99,5%</li></ul></article>
+            <ul id="plan-pro"><li>Até 5 casos de uso em produção</li><li>Ambiente dedicado (VPC)</li><li>RAG, agentes e OCR inclusos</li><li>Modelos abertos + fronteira sob contrato</li><li>SSO e trilha de auditoria completa · SLA 99,5%</li></ul><button class="incl" aria-expanded="false" aria-controls="plan-pro"><span class="plus" aria-hidden="true"></span><span>Ver o que inclui</span></button></article>
           <article class="plan" data-plan="dedicado"><div class="ph"><h3>Dedicado</h3><span class="tag">Recomendado</span></div><p class="tagline">Infraestrutura própria</p><p class="price">R$ 19.900<small>/mês</small></p><p class="terms">Cobrança mensal · contrato anual opcional</p>
-            <ul><li>GPU, rede e identidade dedicadas no Brasil</li><li>VoiceAI e integrações sob medida</li><li>Qualquer modelo, incluindo fine-tuning</li><li>Arquiteto dedicado · SLA 99,9%</li><li>Revisão trimestral de arquitetura</li></ul></article>
+            <ul id="plan-dedicado"><li>GPU, rede e identidade dedicadas no Brasil</li><li>VoiceAI e integrações sob medida</li><li>Qualquer modelo, incluindo fine-tuning</li><li>Arquiteto dedicado · SLA 99,9%</li><li>Revisão trimestral de arquitetura</li></ul><button class="incl" aria-expanded="false" aria-controls="plan-dedicado"><span class="plus" aria-hidden="true"></span><span>Ver o que inclui</span></button></article>
         </div>
         <div id="planCmp" class="cmpwrap" role="region" aria-label="Comparativo de planos" tabindex="0" hidden>
           <table class="cmp">
@@ -605,6 +633,12 @@ function renderPlans(){
   document.querySelectorAll('[data-col]').forEach(c=>c.classList.toggle('hl',on&&c.dataset.col===r.plan));
   $('why').innerHTML=r.why;
 }
+$('planCards').addEventListener('click',e=>{
+  const b=e.target.closest('.incl'); if(!b)return;
+  const p=b.closest('.plan'), open=!p.classList.contains('open');
+  p.classList.toggle('open',open); b.setAttribute('aria-expanded',open);
+  b.lastElementChild.textContent=open?'Ocultar':'Ver o que inclui';
+});
 document.querySelector('.tabs').addEventListener('click',e=>{
   const b=e.target.closest('button'); if(!b)return;
   document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-pressed',x===b));
