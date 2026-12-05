@@ -1,0 +1,970 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trustio para empresas · Conheça em 2 minutos</title>
+<meta name="description" content="Tour de 2 minutos pela Trustio: infraestrutura privada de IA hospedada no Brasil, com modelos, agentes, OCR e VoiceAI sob o seu controle.">
+<meta name="theme-color" content="#07090d">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 96'%3E%3Cpath fill='%235EA7FF' d='M8 30v-2Q8 8 28 8h40q20 0 20 20v2Z'/%3E%3Cpath fill='%232563EB' d='M8 42h34v19q0 7 6 7t6-7V42h34v26q0 20-20 20H28Q8 88 8 68Z'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Manrope:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#07090d; --panel:#0a0e14; --panel-2:#0e131b;
+  --line:rgba(255,255,255,.08); --line-strong:rgba(255,255,255,.16);
+  --text:#f3f5f8; --text-2:#aab2bf; --text-3:#7f8897;
+  --accent:#5ea7ff; --accent-solid:#2563eb; --accent-soft:rgba(94,167,255,.08); --accent-line:rgba(94,167,255,.38);
+  --ok:#3ddc97; --warn:#f0c26a;
+  --ease:cubic-bezier(.22,1,.36,1);
+  --display:"Manrope","Inter",system-ui,sans-serif;
+  --body:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  --r:14px;
+}
+*,*::before,*::after{box-sizing:border-box}
+*{margin:0;padding:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{font:400 15px/1.55 var(--body);color:var(--text);background:var(--bg);overflow:hidden;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;background:radial-gradient(1000px 540px at 82% -20%,rgba(37,99,235,.15),transparent 62%),radial-gradient(800px 420px at -10% 115%,rgba(37,99,235,.06),transparent 60%)}
+a{color:inherit}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-align:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+::selection{background:rgba(94,167,255,.3)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+/* hover spotlight shared by cards */
+.spot{position:relative;isolation:isolate}
+.spot::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:-1;opacity:0;transition:opacity .35s;background:radial-gradient(280px circle at var(--mx,50%) var(--my,50%),rgba(94,167,255,.10),transparent 65%)}
+@media (hover:hover){.spot:hover::before{opacity:1}}
+
+/* shell */
+.app{position:relative;height:100vh;height:100dvh;display:flex;flex-direction:column;max-width:1160px;margin:0 auto;padding:0 40px;overflow-x:clip}
+header{display:flex;align-items:center;gap:16px;padding:22px 0 10px}
+.brand{display:inline-flex;align-items:center;gap:10px;text-decoration:none}
+.brand svg{width:24px;height:24px}
+.brand b{font:600 18px/1 var(--display);letter-spacing:-.02em}
+.brand b i{font-style:normal;color:var(--accent)}
+.hright{margin-left:auto;display:flex;align-items:center;gap:16px}
+.ctx{display:inline-flex;align-items:center;gap:7px;height:28px;padding:0 11px;border:1px solid var(--line-strong);border-radius:99px;font-size:12.5px;color:var(--text-2);transition:color .2s,border-color .2s}
+.ctx:hover{color:var(--text);border-color:var(--text-3)}
+.ctx svg{width:12px;height:12px}
+.where{display:flex;align-items:baseline;gap:12px;font-size:13px;color:var(--text-3);font-variant-numeric:tabular-nums}
+.where b{font-weight:500;color:var(--text)}
+.where .t{color:var(--text-2)}
+
+.rail{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.rail button{position:relative;padding:8px 0}
+.rail button::before{content:"";display:block;height:2px;border-radius:2px;background:var(--line-strong);transition:background .4s var(--ease),box-shadow .4s}
+.rail button.seen::before{background:rgba(94,167,255,.4)}
+.rail button.done::before,.rail button.on::before{background:var(--accent)}
+.rail button.on::before{box-shadow:0 0 12px rgba(94,167,255,.55)}
+.rail button::after{content:attr(data-tip);position:absolute;left:0;top:calc(100% - 1px);z-index:5;padding:4px 8px;border-radius:6px;background:#141a24;border:1px solid var(--line-strong);font-size:12px;color:var(--text);white-space:nowrap;pointer-events:none;opacity:0;transform:translateY(-3px);transition:opacity .2s,transform .2s}
+.rail button:nth-last-child(-n+2)::after{left:auto;right:0}
+@media (hover:hover){.rail button:hover::after{opacity:1;transform:none}}
+
+main{flex:1;position:relative;min-height:0}
+.step{position:absolute;inset:0 -20px;padding:0 20px;display:flex;flex-direction:column;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--line-strong) transparent;
+  opacity:0;visibility:hidden;transform:translateX(28px);transition:opacity .22s ease,transform .22s ease,visibility 0s .22s}
+.step.past{transform:translateX(-28px)}
+.step.active{opacity:1;visibility:visible;transform:none;transition:opacity .5s var(--ease) .1s,transform .7s var(--ease) .1s,visibility 0s}
+.step.cut{-webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 44px),transparent);mask-image:linear-gradient(to bottom,#000 calc(100% - 44px),transparent)}
+.in{width:100%;margin:auto 0;padding:clamp(18px,4.5vh,44px) 0}
+.step.active .rv{animation:rise .7s var(--ease) both;animation-delay:calc(var(--i,0) * 70ms + 140ms)}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}}
+
+footer{display:flex;align-items:center;gap:20px;padding:12px 0 18px;border-top:1px solid var(--line);transition:border-color .3s}
+.app.first footer{border-color:transparent}
+.keys{font-size:12px;color:var(--text-3);margin:0 auto}
+kbd{font:11px var(--mono);border:1px solid var(--line-strong);border-radius:5px;padding:1px 5px;color:var(--text-2)}
+
+/* type */
+h1,h2,h3{font-family:var(--display);font-weight:600;text-wrap:balance}
+h1{font-size:clamp(38px,min(5vw,9vh),68px);line-height:1.04;letter-spacing:-.04em}
+h2{font-size:clamp(26px,3vw,36px);line-height:1.12;letter-spacing:-.03em;max-width:900px}
+h2.h1{font-size:clamp(32px,min(4.4vw,8vh),56px);line-height:1.05;letter-spacing:-.04em}
+.ac{color:var(--accent)}
+.eyebrow{display:inline-flex;align-items:center;gap:10px;font-size:13px;color:var(--text-2);margin-bottom:22px}
+.live{width:6px;height:6px;border-radius:50%;background:var(--ok);animation:pulse 2.4s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(61,220,151,.45)}70%,100%{box-shadow:0 0 0 8px rgba(61,220,151,0)}}
+.lead{font-size:18px;line-height:1.55;color:var(--text-2);max-width:54ch;text-wrap:pretty}
+.sub{color:var(--text-2);max-width:66ch;margin-top:10px;text-wrap:pretty}
+.label{font-size:11px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;color:var(--text-3)}
+.sim{display:inline-flex;align-items:center;gap:8px;font-size:11px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;color:var(--warn);white-space:nowrap}
+.sim::before{content:"";width:5px;height:5px;border-radius:50%;background:currentColor}
+.flag{font-size:10.5px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);white-space:nowrap}
+
+/* buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:44px;padding:0 20px;border-radius:10px;font-weight:500;font-size:15px;text-decoration:none;white-space:nowrap;transition:background .2s,color .2s,border-color .2s,opacity .2s,box-shadow .2s}
+.btn svg{width:16px;height:16px}
+.btn .arr{display:inline-block;transition:transform .3s var(--ease)}
+.btn:hover .arr{transform:translateX(3px)}
+.btn.back:hover .arr{transform:translateX(-3px)}
+.btn.primary{background:var(--accent-solid);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 0 0 1px rgba(37,99,235,.7),0 10px 28px -12px rgba(37,99,235,.9)}
+.btn.primary:hover{background:#2f6df0}
+.btn.quiet{padding:0 2px;color:var(--text-2)}
+.btn.quiet:hover{color:var(--text)}
+.btn.line{border:1px solid var(--line-strong)}
+.btn.line:hover{border-color:var(--text-3)}
+.btn.sm{height:36px;padding:0 14px;font-size:14px}
+.btn.quiet.sm{padding:0 2px}
+.btn.ok{color:var(--ok);border-color:rgba(61,220,151,.45)}
+.btn[aria-disabled="true"]{opacity:.4;cursor:not-allowed}
+.btn[aria-disabled="true"] .arr{transform:none}
+
+/* perimeter diagram (welcome + security) */
+.perim{display:block;width:100%;height:auto;overflow:visible}
+.perim .ly rect{fill:none;stroke:rgba(255,255,255,.13);stroke-width:1;transition:stroke .4s,stroke-width .4s}
+.perim .ly text{font:500 11.5px var(--body);letter-spacing:.14em;fill:var(--text-3);transition:fill .4s}
+.perim .ly[data-l="boundary"] rect{stroke:var(--accent-line);stroke-dasharray:3 6}
+.perim .ly[data-l="boundary"] text{font:500 11px var(--mono);letter-spacing:.06em;fill:var(--accent)}
+.perim .ly[data-l="data"] rect{fill:rgba(94,167,255,.07);stroke:rgba(94,167,255,.35)}
+.perim .ly[data-l="data"] text{font-size:10.5px}
+.perim.anim .ly[data-l="boundary"] rect{animation:march 7s linear infinite}
+@keyframes march{to{stroke-dashoffset:-90}}
+.perim .pk{fill:var(--accent)}
+.perim .ly.hl rect{stroke:var(--accent);stroke-width:1.6}
+.perim .ly.hl text{fill:var(--text)}
+.perim .ly[data-l="boundary"].hl text{fill:var(--accent)}
+
+/* 1 · welcome */
+.hero{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,.75fr);gap:56px;align-items:center}
+.hero .lead{margin-top:24px}
+.hero-art{justify-self:end;width:100%;max-width:400px}
+.actions{display:flex;align-items:center;gap:22px;flex-wrap:wrap;margin-top:34px}
+.facts{list-style:none;display:flex;flex-wrap:wrap;gap:8px 24px;margin-top:40px;font-size:13px;color:var(--text-2)}
+.facts li{display:flex;align-items:center;gap:8px}
+.facts li::before{content:"";width:5px;height:5px;border-radius:50%;background:var(--ok)}
+.meta{margin-top:10px;font-size:13px;color:var(--text-3)}
+
+/* 2 · choice */
+.choices{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:30px}
+.choice{display:flex;flex-direction:column;padding:20px;border:1px solid var(--line);border-radius:var(--r);transition:border-color .2s,background .2s}
+.choice:hover{border-color:var(--line-strong)}
+.choice .ic{color:var(--text-2);margin-bottom:28px;transition:color .2s}
+.choice .ic svg{display:block;width:22px;height:22px}
+.choice strong{font:600 16px/1.25 var(--display);letter-spacing:-.01em}
+.choice .d{margin-top:6px;font-size:13px;line-height:1.5;color:var(--text-3)}
+.choice .mark{position:absolute;top:20px;right:20px;width:18px;height:18px;border-radius:50%;border:1px solid var(--line-strong);transition:all .2s}
+.choice .mark::after{content:"";position:absolute;left:5px;top:5px;width:7px;height:4px;border-left:1.5px solid #fff;border-bottom:1.5px solid #fff;transform:rotate(-45deg);opacity:0;transition:opacity .2s}
+.choice[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
+.choice[aria-pressed="true"] .ic{color:var(--accent)}
+.choice[aria-pressed="true"] .mark{background:var(--accent-solid);border-color:var(--accent-solid)}
+.choice[aria-pressed="true"] .mark::after{opacity:1}
+.qlabel{margin-top:32px;font-size:14px;font-weight:500}
+.seg{display:inline-flex;flex-wrap:wrap;gap:4px;margin-top:12px;padding:4px;border:1px solid var(--line);border-radius:12px}
+.seg button{padding:8px 16px;border-radius:8px;font-size:14px;color:var(--text-2);box-shadow:inset 0 0 0 1px transparent;transition:background .2s,color .2s,box-shadow .2s}
+.seg button:hover{color:var(--text)}
+.seg button[aria-pressed="true"]{color:var(--text);background:var(--accent-soft);box-shadow:inset 0 0 0 1px var(--accent)}
+.seg.sm{margin-top:0}
+.seg.sm button{padding:6px 14px;font-size:13px}
+.hint{margin-top:16px;min-height:22px;font-size:13px;color:var(--text-3);transition:color .2s}
+.hint.ok{color:var(--text-2)}
+.hint.nudge{color:var(--warn);animation:nudge .4s var(--ease)}
+@keyframes nudge{30%{transform:translateX(5px)}60%{transform:translateX(-3px)}}
+
+/* 3 · demo window */
+.win{margin-top:22px;border:1px solid var(--line-strong);border-radius:16px;background:linear-gradient(180deg,var(--panel-2),var(--panel));box-shadow:0 40px 80px -48px rgba(0,0,0,.9),0 0 0 1px rgba(0,0,0,.5);overflow:hidden}
+.win-bar{display:flex;align-items:center;gap:16px;height:42px;padding:0 14px;border-bottom:1px solid var(--line);font-size:12px;color:var(--text-3)}
+.lights{display:flex;gap:6px}
+.lights i{width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,.12)}
+.url{flex:1;display:flex;justify-content:center;min-width:0}
+.url span{display:inline-flex;align-items:center;gap:7px;padding:4px 12px;border-radius:7px;background:rgba(255,255,255,.04);font:11.5px var(--mono);color:var(--text-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.url svg{flex:none;width:11px;height:11px;color:var(--ok)}
+.region{display:inline-flex;align-items:center;gap:7px;color:var(--text-2);white-space:nowrap}
+.region::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--ok)}
+.replay{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;border-radius:7px;border:1px solid var(--line);color:var(--text-2);transition:color .2s,border-color .2s}
+.replay:hover{color:var(--text);border-color:var(--line-strong)}
+.replay svg{width:13px;height:13px}
+.win-body{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);min-height:282px}
+.chat{display:flex;flex-direction:column;gap:14px;padding:20px 22px}
+.msg{max-width:90%;animation:rise .45s var(--ease) both}
+.msg.me{align-self:flex-end;display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+.bubble{padding:11px 14px;border-radius:12px;background:rgba(255,255,255,.05);font-size:14px;line-height:1.5}
+.msg.me .bubble{background:rgba(37,99,235,.16);border:1px solid rgba(94,167,255,.22);border-bottom-right-radius:4px}
+.bubble.code{font:12px/1.7 var(--mono);color:var(--text-2)}
+.bubble.code [data-type]{color:var(--text)}
+.typing::after{content:"";display:inline-block;width:1.5px;height:1em;margin-left:2px;vertical-align:-2px;background:var(--accent);animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.file{display:flex;align-items:center;gap:12px;padding:8px 12px 8px 8px;border-radius:12px;border:1px solid var(--line);font-size:13.5px}
+.file .ico{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:9px;background:rgba(255,255,255,.05);color:var(--text-2)}
+.file .ico svg{width:17px;height:17px}
+.file small{display:block;font-size:11.5px;color:var(--text-3)}
+.msg.ai{display:flex;gap:10px;align-items:flex-start}
+.av{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:8px;background:rgba(255,255,255,.05);border:1px solid var(--line)}
+.av svg{width:14px;height:14px}
+.out{flex:1;min-width:0;padding:11px 14px;border-radius:12px;border-top-left-radius:4px;background:rgba(255,255,255,.05);font-size:14px}
+.out .bubble{padding:0;background:none}
+.out .field{display:flex;justify-content:space-between;gap:16px;padding:7px 0;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+.out .field:first-child{padding-top:0}
+.out .field span{color:var(--text-3)}
+.src{margin-top:8px;font-size:13px;color:var(--accent)}
+.review{margin-top:6px;font-size:13px;color:var(--ok)}
+.thinking{display:inline-flex;align-items:center;gap:12px;padding:11px 14px;border-radius:12px;border-top-left-radius:4px;background:rgba(255,255,255,.05);font-size:13px;color:var(--text-2)}
+.dots3{display:inline-flex;gap:4px}
+.dots3 i{width:5px;height:5px;border-radius:50%;background:var(--text-3);animation:dot 1.2s infinite}
+.dots3 i:nth-child(2){animation-delay:.15s}.dots3 i:nth-child(3){animation-delay:.3s}
+@keyframes dot{0%,60%,100%{opacity:.35;transform:none}30%{opacity:1;transform:translateY(-2px)}}
+.trace{padding:20px 22px;border-left:1px solid var(--line);background:rgba(255,255,255,.012)}
+.trace .label{margin-bottom:16px}
+.pipe{display:grid;gap:12px}
+.pipe div{display:flex;align-items:center;gap:12px;font-size:14px;color:var(--text-3);transition:color .3s}
+.pipe i{flex:none;width:14px;height:14px;border-radius:50%;border:1.5px solid var(--line-strong);transition:background .3s,border-color .3s}
+.pipe .run,.pipe .done{color:var(--text)}
+.pipe .run i{border-color:var(--accent);border-top-color:transparent;animation:spin .8s linear infinite}
+.pipe .done i{border-color:var(--ok);background:var(--ok)}
+@keyframes spin{to{transform:rotate(360deg)}}
+.bar{height:2px;margin-top:20px;border-radius:2px;background:var(--line);overflow:hidden}
+.bar span{display:block;height:100%;width:0;background:var(--accent);transition:width 2.2s linear}
+.trail{min-height:40px;margin-top:16px;padding-top:12px;border-top:1px solid var(--line);font:11.5px/1.6 var(--mono);color:var(--text-3)}
+.trail div{animation:rise .4s var(--ease) both}
+.trail b{font-weight:400;color:var(--ok)}
+.beats{list-style:none;display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:16px}
+.beats li{display:flex;align-items:baseline;gap:10px;padding-top:10px;border-top:2px solid var(--line);font-size:13px;color:var(--text-3);transition:color .4s,border-color .4s}
+.beats li span{font-variant-numeric:tabular-nums}
+.beats li b{font-weight:500}
+.beats li.on{color:var(--text);border-top-color:var(--accent)}
+.beats li.on span{color:var(--accent)}
+
+/* 4 · features: list + detail */
+.fx{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px;align-items:stretch;margin-top:24px}
+.fbtn{display:grid;grid-template-columns:20px minmax(0,1fr) auto 10px;align-items:center;gap:14px;width:100%;padding:10px 14px;border-radius:10px;transition:background .2s}
+.fbtn:hover{background:rgba(255,255,255,.03)}
+.fi.sel .fbtn{background:rgba(255,255,255,.055)}
+.fbtn .ic{color:var(--text-3);transition:color .2s}
+.fbtn .ic svg{display:block;width:20px;height:20px}
+.fi.mine .fbtn .ic{color:var(--accent)}
+.fbtn .tt{display:block;font:600 14.5px/1.3 var(--display);letter-spacing:-.01em;color:var(--text-2);transition:color .2s}
+.fbtn:hover .tt,.fi.sel .fbtn .tt{color:var(--text)}
+.fbtn .ss{display:block;margin-top:1px;font-size:12.5px;color:var(--text-3)}
+.fdot{width:6px;height:6px;border-radius:50%;background:var(--accent);box-shadow:0 0 8px rgba(94,167,255,.6)}
+.chev{width:7px;height:7px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(-45deg);color:var(--accent);opacity:0;transition:opacity .2s,transform .3s var(--ease)}
+.fi.sel .chev{opacity:1}
+.fi .more{display:none}
+.fpanel{display:flex;flex-direction:column;padding:28px;border:1px solid var(--line);border-radius:16px;background:linear-gradient(180deg,var(--panel-2),var(--panel));min-height:100%}
+.pin{position:relative;display:flex;flex-direction:column;flex:1;animation:rise .45s var(--ease) both}
+.pin .flag{position:absolute;top:0;right:0}
+.pic{display:grid;place-items:center;width:48px;height:48px;border-radius:14px;color:var(--accent);background:var(--accent-soft);border:1px solid var(--accent-line)}
+.pic svg{width:24px;height:24px}
+.pin h3{margin-top:22px;font-size:22px;letter-spacing:-.02em}
+.pin .ps{margin-top:4px;color:var(--text-2)}
+.pin .pd{margin-top:16px;font-size:14.5px;color:var(--text-2);max-width:52ch;text-wrap:pretty}
+.avail{margin-top:auto;padding-top:24px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chip{display:inline-flex;align-items:center;height:26px;padding:0 11px;border-radius:99px;border:1px dashed var(--line-strong);font-size:12px;color:var(--text-3)}
+.chip.on{border-style:solid;border-color:var(--accent-line);background:var(--accent-soft);color:var(--text)}
+.av-note{margin-top:8px;font-size:12px;color:var(--text-3)}
+
+/* 5 · security */
+.sec{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,.7fr);gap:56px;align-items:center;margin-top:24px}
+.seclist{display:grid;grid-template-columns:1fr 1fr;column-gap:36px}
+.secitem{padding:15px 0 16px;border-top:1px solid var(--line);cursor:default;transition:border-color .4s}
+.secitem.on{border-top-color:var(--accent)}
+.secitem h3{display:flex;align-items:baseline;gap:10px;font-size:15px;letter-spacing:-.01em}
+.secitem h3 span{font:400 12px var(--body);color:var(--text-3);font-variant-numeric:tabular-nums;transition:color .4s}
+.secitem.on h3 span{color:var(--accent)}
+.secitem p{margin-top:5px;font-size:13px;line-height:1.5;color:var(--text-3)}
+.secart{justify-self:center;width:min(100%,360px,calc(100dvh - 330px));min-width:240px}
+.secart figcaption{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;min-height:22px;margin-top:14px;font-size:13px;color:var(--text-3);text-align:center}
+.secart figcaption b{font-weight:500;color:var(--text)}
+
+/* 6 · plans */
+.diag{display:grid;grid-template-columns:1fr auto;gap:32px;align-items:center;margin-top:18px;padding:14px 22px;border:1px solid var(--line);border-radius:var(--r);background:var(--panel)}
+.diag .head{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 14px}
+.diag .label{color:var(--accent)}
+.diag h3{font-size:17px;letter-spacing:-.01em}
+.diag p{margin-top:4px;font-size:13px;line-height:1.5;color:var(--text-2);text-wrap:pretty}
+.diag .price{text-align:right;font:600 24px/1.2 var(--display);letter-spacing:-.02em;white-space:nowrap}
+.diag .price small{display:block;font:400 12px var(--body);letter-spacing:0;color:var(--text-3)}
+.toolbar{display:flex;align-items:center;gap:8px 20px;flex-wrap:wrap;margin-top:14px}
+.why{font-size:13px;color:var(--text-2)}
+.why b{font-weight:500;color:var(--text)}
+.plans{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:10px}
+.plan{padding:16px 22px 18px;border:1px solid var(--line);border-radius:var(--r);transition:border-color .3s,background .3s}
+.plan.rec{border-color:var(--accent);background:var(--accent-soft)}
+.plan .ph{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.plan h3{font-size:18px;letter-spacing:-.01em}
+.plan .tag{visibility:hidden}
+.plan.rec .tag{visibility:visible}
+.plan .tagline{font-size:13px;color:var(--text-3)}
+.plan .price{margin-top:8px;font:600 28px/1.2 var(--display);letter-spacing:-.03em}
+.plan .price small{margin-left:2px;font:400 14px var(--body);letter-spacing:0;color:var(--text-3)}
+.plan .terms{font-size:12px;color:var(--text-3)}
+.plan ul{list-style:none;display:grid;gap:5px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.plan li{position:relative;padding-left:20px;font-size:13px;line-height:1.4;color:var(--text-2)}
+.plan li::before{content:"";position:absolute;left:1px;top:5px;width:9px;height:5px;border-left:1.5px solid var(--accent);border-bottom:1.5px solid var(--accent);transform:rotate(-45deg)}
+.plan .incl{display:none;align-items:center;gap:8px;margin-top:12px;font-size:13px;color:var(--text-2)}
+.plan .incl:hover{color:var(--text)}
+.plus{position:relative;width:10px;height:10px;transition:transform .3s var(--ease)}
+.plus::before,.plus::after{content:"";position:absolute;left:0;top:4.25px;width:10px;height:1.5px;border-radius:1px;background:currentColor}
+.plus::after{transform:rotate(90deg)}
+.plan.open .incl .plus{transform:rotate(45deg)}
+.cmpwrap{margin-top:8px;overflow-x:auto}
+.cmp{width:100%;border-collapse:collapse;font-size:13px}
+.cmp th,.cmp td{padding:10px 14px;text-align:left;border-bottom:1px solid var(--line);color:var(--text-2);transition:background .3s,color .3s}
+.cmp thead th{font:600 14px var(--display);color:var(--text)}
+.cmp tbody th{font-weight:400;color:var(--text-3);padding-left:0}
+.cmp thead th:first-child{padding-left:0}
+.cmp .hl{background:var(--accent-soft);color:var(--text)}
+
+/* 7 · next step */
+.cta{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:64px;align-items:center}
+.cta .lead{margin-top:22px}
+.fine{margin-top:28px;font-size:13px;line-height:1.7;color:var(--text-3)}
+.fine a{color:var(--text-2);text-underline-offset:3px}
+.fine a:hover{color:var(--text)}
+.summary{padding:22px 24px 24px;border:1px solid var(--line);border-radius:16px;background:linear-gradient(180deg,var(--panel-2),var(--panel))}
+.summary .sh{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.summary .sh .btn{height:28px;font-size:13px}
+.summary dl{margin-top:10px}
+.summary .row{display:flex;justify-content:space-between;gap:16px;padding:11px 0;border-top:1px solid var(--line);font-size:14px}
+.summary dt{color:var(--text-3)}
+.summary dd{font-weight:500;text-align:right}
+.summary .tip{padding-top:14px;border-top:1px solid var(--line);font-size:13px;line-height:1.55;color:var(--text-3)}
+.sum-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+
+noscript p{padding:16px 0;color:var(--text-2)}
+
+/* short laptop screens: tighten so each step fits without scrolling */
+@media (min-width:981px) and (max-height:780px){
+  header{padding:16px 0 6px}
+  .in{padding:8px 0 10px}
+  h2{font-size:clamp(24px,2.6vw,30px)}
+  .sub{margin-top:6px}
+  .win{margin-top:16px}
+  .win-body{min-height:250px}
+  .chat{padding:16px 18px;gap:10px}
+  .trace{padding:16px 18px}
+  .beats{margin-top:12px}
+  .fx{margin-top:16px}
+  .fbtn{padding:8px 14px}
+  .fbtn .ss{display:none}
+  .fpanel{padding:22px}
+  .sec{margin-top:16px}
+  .secitem{padding:12px 0 13px}
+  .diag{margin-top:14px;padding:12px 20px}
+  .diag .price{font-size:22px}
+  .toolbar{margin-top:8px}
+  .plans{margin-top:8px}
+  .plan{padding:14px 20px 16px}
+  .plan .price{margin-top:4px;font-size:24px}
+  .plan ul{gap:3px;margin-top:10px;padding-top:10px}
+  .plan li{font-size:12.5px}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* tablet */
+@media (max-width:980px){
+  .hero,.sec,.cta{grid-template-columns:1fr;gap:40px}
+  .hero-art{justify-self:center;max-width:340px}
+  .choices{grid-template-columns:1fr 1fr}
+  .win-body{grid-template-columns:1fr}
+  .trace{border-left:0;border-top:1px solid var(--line)}
+  .fx{grid-template-columns:1fr;gap:0;margin-top:20px}
+  .fpanel{display:none}
+  .fi{border-bottom:1px solid var(--line)}
+  .fi:first-child{border-top:1px solid var(--line)}
+  .fbtn{padding:14px 0;border-radius:0;background:none!important}
+  .chev{opacity:1;color:var(--text-3);transform:rotate(45deg) translate(-2px,-2px)}
+  .fi.sel .chev{color:var(--text);transform:rotate(-135deg)}
+  .fi .more{display:grid;grid-template-rows:0fr;visibility:hidden;transition:grid-template-rows .4s var(--ease),visibility 0s .4s}
+  .fi.sel .more{grid-template-rows:1fr;visibility:visible;transition:grid-template-rows .4s var(--ease),visibility 0s}
+  .more>div{overflow:hidden;padding-left:34px}
+  .more .pd{font-size:14px;color:var(--text-2);max-width:60ch}
+  .more .avail{margin:0;padding:12px 0 18px}
+  .secart{order:-1;width:min(100%,320px);min-width:0}
+  .plans{grid-template-columns:1fr}
+  .plan.rec{order:-1}
+  .plan .tag{display:none}
+  .plan.rec .tag{display:inline}
+}
+/* phone */
+@media (max-width:640px){
+  .app{padding:0 20px}
+  header{padding:18px 0 8px}
+  .where .t,.keys{display:none}
+  .hright{gap:10px}
+  footer{justify-content:space-between;padding:12px 0 16px}
+  .app.first footer{display:none}
+  .in{margin:0;padding:24px 0 32px}
+  .step:first-of-type .in{margin:auto 0}
+  .hero-art{display:none}
+  .lead{font-size:16px}
+  .actions{margin-top:28px}
+  .facts{margin-top:36px}
+  .choices{gap:10px;margin-top:24px}
+  .choice{padding:16px}
+  .choice .ic{margin-bottom:18px}
+  .choice .d{display:none}
+  .choice .mark{top:16px;right:16px}
+  .seg:not(.sm){display:flex;flex-direction:column}
+  .win-bar{gap:10px}
+  .url,.region,.lights{display:none}
+  .replay .rl{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .replay{padding:0 7px}
+  .secart .perim .ly text{font-size:15px}
+  .secart .perim .ly[data-l="boundary"] text{font-size:13px}
+  .secart .perim .ly[data-l="data"] text{font-size:12px}
+  .replay{margin-left:auto}
+  .win-body{min-height:0}
+  .chat{padding:16px;min-height:260px}
+  .trace{display:none}
+  .msg{max-width:94%}
+  .beats{display:none}
+  .fbtn{grid-template-columns:20px minmax(0,1fr) auto 10px}
+  .seclist{grid-template-columns:1fr}
+  .secart{width:min(100%,280px)}
+  .diag{grid-template-columns:1fr;gap:10px}
+  .diag .price{text-align:left}
+  .diag .price small{display:inline;margin-left:8px}
+  .plans{gap:10px}
+  .plan:not(.rec) .incl{display:inline-flex}
+  .plan:not(.rec):not(.open) ul,.plan:not(.rec):not(.open) .terms{display:none}
+}
+</style>
+</head>
+<body>
+<div class="app first" id="app">
+  <header>
+    <a class="brand" href="https://trustio.com.br/" aria-label="Trustio">
+      <svg viewBox="0 0 96 96" aria-hidden="true"><defs><linearGradient id="lid" gradientUnits="userSpaceOnUse" x1="8" y1="8" x2="88" y2="40"><stop offset="0" stop-color="#5EA7FF"/><stop offset="1" stop-color="#2563EB"/></linearGradient><linearGradient id="bd" gradientUnits="userSpaceOnUse" x1="8" y1="42" x2="88" y2="88"><stop offset="0" stop-color="#2E6BF0"/><stop offset="1" stop-color="#0F2C6B"/></linearGradient></defs><path fill="url(#lid)" d="M8 30v-2Q8 8 28 8h40q20 0 20 20v2Z"/><path fill="url(#bd)" d="M8 42h34v19q0 7 6 7t6-7V42h34v26q0 20-20 20H28Q8 88 8 68Z"/></svg>
+      <b>Trust<i>io</i></b>
+    </a>
+    <div class="hright">
+      <button class="ctx" id="ctx" hidden></button>
+      <p class="where" aria-live="polite"><span><span class="sr">Passo </span><b id="stepNum">01</b> / 07</span><span class="t" id="stepTitle">Boas-vindas</span></p>
+    </div>
+  </header>
+  <nav class="rail" id="rail" aria-label="Etapas do tour"></nav>
+
+  <main id="main">
+    <noscript><p>Este tour precisa de JavaScript. Você também pode <a href="https://trustio.com.br/planos.html#empresas">ver os planos direto no site</a>.</p></noscript>
+
+    <!-- 1 · Boas-vindas -->
+    <section class="step active" data-title="Boas-vindas" aria-label="Boas-vindas">
+      <div class="in hero">
+        <div>
+          <p class="eyebrow rv"><span class="live" aria-hidden="true"></span>Infraestrutura privada de IA no Brasil</p>
+          <h1 class="rv" style="--i:1">IA no seu perímetro.<br><span class="ac">Sob seu controle.</span></h1>
+          <p class="lead rv" style="--i:2">Modelos, agentes, OCR e VoiceAI em ambiente privado, hospedado no Brasil e integrado aos sistemas que a sua operação já usa. Em 2 minutos você vê o que a Trustio faz e qual plano combina com você.</p>
+          <div class="actions rv" style="--i:3">
+            <button class="btn primary" data-next>Começar o tour <span class="arr" aria-hidden="true">→</span></button>
+            <a class="btn quiet" href="https://trustio.com.br/planos.html#empresas" target="_blank" rel="noopener">Ver planos direto <span aria-hidden="true">↗</span></a>
+          </div>
+          <ul class="facts rv" style="--i:4"><li>Dados no Brasil</li><li>Ambiente dedicado</li><li>LGPD desde o projeto</li></ul>
+          <p class="meta rv" style="--i:4">7 passos · sem cadastro. Nenhum dado é coletado neste tour.</p>
+        </div>
+        <div class="hero-art rv" style="--i:2" id="heroArt"></div>
+      </div>
+    </section>
+
+    <!-- 2 · Objetivo -->
+    <section class="step" data-title="Seu objetivo" aria-label="Seu objetivo">
+      <div class="in">
+        <h2 class="rv">O que você quer resolver primeiro?</h2>
+        <p class="sub rv" style="--i:1">Escolha uma área. O restante do tour se ajusta à sua escolha.</p>
+        <div class="choices rv" style="--i:2" id="sectors" role="group" aria-label="Área"></div>
+        <p class="qlabel rv" style="--i:3" id="volLabel">Quantos fluxos você quer colocar em produção?</p>
+        <div class="seg rv" style="--i:3" id="volume" role="group" aria-labelledby="volLabel">
+          <button data-v="1" aria-pressed="false">1 caso de uso</button>
+          <button data-v="5" aria-pressed="false">Até 5 casos de uso</button>
+          <button data-v="mais" aria-pressed="false">Mais, com infraestrutura própria</button>
+        </div>
+        <p class="hint" id="hint" role="status">Escolha uma área e o volume para continuar.</p>
+      </div>
+    </section>
+
+    <!-- 3 · Demo -->
+    <section class="step" data-title="Veja como funciona" aria-label="Veja como funciona">
+      <div class="in">
+        <h2 class="rv" id="demoTitle">Simples assim: você pede, a IA faz, o time revisa.</h2>
+        <p class="sub rv" style="--i:1">Tudo acontece dentro de um ambiente privado, com registro de acessos e aprovação humana configurável.</p>
+        <div class="win spot rv" style="--i:2">
+          <div class="win-bar">
+            <span class="lights" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span class="sim">Simulação · dados fictícios</span>
+            <span class="url"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>ia.suaempresa.com.br</span></span>
+            <span class="region">Brasil · privado</span>
+            <button class="replay" id="replay"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4"/></svg><span class="rl">Repetir</span></button>
+          </div>
+          <div class="win-body">
+            <div class="chat" id="chat" aria-live="polite"></div>
+            <div class="trace"><p class="label">Execução no seu ambiente</p><div class="pipe" id="d2c"></div><div class="bar"><span id="d2bar"></span></div><div class="trail" id="trail"></div></div>
+          </div>
+        </div>
+        <ol class="beats rv" style="--i:3"><li id="b1"><span>01</span><b id="b1t">Você envia</b></li><li id="b2"><span>02</span><b>A IA processa no seu ambiente</b></li><li id="b3"><span>03</span><b id="b3t">Resultado com fonte</b></li></ol>
+      </div>
+    </section>
+
+    <!-- 4 · Recursos -->
+    <section class="step" data-title="Recursos" aria-label="Recursos">
+      <div class="in">
+        <h2 class="rv">Uma infraestrutura. Várias capacidades.</h2>
+        <p class="sub rv" style="--i:1" id="featSub">Selecione um item para ver os detalhes.</p>
+        <div class="fx rv" style="--i:2">
+          <div class="flist" id="feats"></div>
+          <div class="fpanel spot" id="fpanel" aria-live="polite"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5 · Segurança -->
+    <section class="step" data-title="Segurança e LGPD" aria-label="Segurança e LGPD">
+      <div class="in">
+        <h2 class="rv">Do dado ao modelo, tudo sob seu controle.</h2>
+        <p class="sub rv" style="--i:1">A segurança começa na arquitetura: isolamento, identidade, acesso, registros e ciclo de vida dos dados fazem parte de cada implantação.</p>
+        <div class="sec">
+          <div class="seclist rv" style="--i:2" id="seclist">
+            <div class="secitem" data-l="boundary"><h3><span>01</span>Dados no Brasil</h3><p>Inferência dos modelos abertos e registros em infraestrutura nacional. A voz do VoiceAI é processada em infraestrutura parceira no Brasil.</p></div>
+            <div class="secitem" data-l="boundary"><h3><span>02</span>Ambientes isolados</h3><p>Isolamento por cliente: rede, identidade e armazenamento separados, conforme criticidade e perfil de risco.</p></div>
+            <div class="secitem" data-l="trustio"><h3><span>03</span>Rastreabilidade</h3><p>Quem acessou, o que foi chamado e quando, exportável para auditoria.</p></div>
+            <div class="secitem" data-l="data"><h3><span>04</span>LGPD desde o projeto</h3><p>Base legal, minimização e descarte definidos já no desenho da solução.</p></div>
+            <div class="secitem" data-l="app"><h3><span>05</span>Supervisão humana</h3><p>Ações sensíveis podem exigir aprovação humana antes de sair do ambiente.</p></div>
+            <div class="secitem" data-l="models"><h3><span>06</span>Sem lock-in</h3><p>Troque de modelo sem reescrever código: os endpoints seguem o padrão OpenAI.</p></div>
+          </div>
+          <figure class="secart rv" style="--i:3"><div id="secArt"></div><figcaption id="secCap" aria-live="polite"></figcaption></figure>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6 · Planos -->
+    <section class="step" data-title="Planos" aria-label="Planos">
+      <div class="in">
+        <h2 class="rv">Comece pelo diagnóstico. Escolha o plano com clareza.</h2>
+        <div class="diag rv" style="--i:1">
+          <div>
+            <div class="head"><h3>Diagnóstico de caso de uso</h3><p class="label">Comece aqui</p></div>
+            <p>2 workshops de descoberta · mapa de dados, riscos e integrações · arquitetura recomendada · estimativa de custos · em até 10 dias úteis. Valor abatido integralmente das primeiras mensalidades de qualquer plano.</p>
+          </div>
+          <div class="price">R$ 4.900<small>pagamento único</small></div>
+        </div>
+        <div class="toolbar rv" style="--i:2">
+          <div class="seg sm tabs" role="group" aria-label="Visualização dos planos"><button data-tab="cards" aria-pressed="true">Planos mensais</button><button data-tab="cmp" aria-pressed="false">Comparativo</button></div>
+          <p class="why" id="why"></p>
+        </div>
+        <div id="planCards" class="plans rv" style="--i:3">
+          <article class="plan spot" data-plan="starter"><div class="ph"><h3>Starter</h3><span class="flag tag">Recomendado</span></div><p class="tagline">Primeiro caso de uso</p><p class="price">R$ 2.900<small>/mês</small></p><p class="terms">Cobrança mensal · sem fidelidade</p>
+            <ul id="plan-starter"><li>1 caso de uso em produção</li><li>Ambiente privado compartilhado no Brasil</li><li>Modelos abertos selecionados</li><li>Base de conhecimento (RAG) e API padrão OpenAI</li><li>Logs e custos por equipe · suporte em horário comercial</li></ul><button class="incl" aria-expanded="false" aria-controls="plan-starter"><span class="plus" aria-hidden="true"></span><span>Ver o que inclui</span></button></article>
+          <article class="plan spot" data-plan="pro"><div class="ph"><h3>Pro</h3><span class="flag tag">Recomendado</span></div><p class="tagline">Operação com governança</p><p class="price">R$ 7.900<small>/mês</small></p><p class="terms">Cobrança mensal · sem fidelidade</p>
+            <ul id="plan-pro"><li>Até 5 casos de uso em produção</li><li>Ambiente dedicado (VPC)</li><li>RAG, agentes e OCR inclusos</li><li>Modelos abertos + fronteira sob contrato</li><li>SSO e trilha de auditoria completa · SLA 99,5%</li></ul><button class="incl" aria-expanded="false" aria-controls="plan-pro"><span class="plus" aria-hidden="true"></span><span>Ver o que inclui</span></button></article>
+          <article class="plan spot" data-plan="dedicado"><div class="ph"><h3>Dedicado</h3><span class="flag tag">Recomendado</span></div><p class="tagline">Infraestrutura própria</p><p class="price">R$ 19.900<small>/mês</small></p><p class="terms">Cobrança mensal · contrato anual opcional</p>
+            <ul id="plan-dedicado"><li>GPU, rede e identidade dedicadas no Brasil</li><li>VoiceAI e integrações sob medida</li><li>Qualquer modelo, incluindo fine-tuning</li><li>Arquiteto dedicado · SLA 99,9%</li><li>Revisão trimestral de arquitetura</li></ul><button class="incl" aria-expanded="false" aria-controls="plan-dedicado"><span class="plus" aria-hidden="true"></span><span>Ver o que inclui</span></button></article>
+        </div>
+        <div id="planCmp" class="cmpwrap" role="region" aria-label="Comparativo de planos" tabindex="0" hidden>
+          <table class="cmp">
+            <thead><tr><th scope="col">Recurso</th><th scope="col" data-col="starter">Starter</th><th scope="col" data-col="pro">Pro</th><th scope="col" data-col="dedicado">Dedicado</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Mensalidade</th><td data-col="starter">R$ 2.900</td><td data-col="pro">R$ 7.900</td><td data-col="dedicado">R$ 19.900</td></tr>
+              <tr><th scope="row">Casos de uso em produção</th><td data-col="starter">1</td><td data-col="pro">Até 5</td><td data-col="dedicado">Definidos em contrato</td></tr>
+              <tr><th scope="row">Isolamento</th><td data-col="starter">Privado compartilhado</td><td data-col="pro">Dedicado (VPC)</td><td data-col="dedicado">Dedicado (GPU, rede, identidade)</td></tr>
+              <tr><th scope="row">Modelos</th><td data-col="starter">Abertos selecionados</td><td data-col="pro">Abertos + fronteira sob contrato</td><td data-col="dedicado">Qualquer modelo, incluindo fine-tuning</td></tr>
+              <tr><th scope="row">RAG · Agentes · OCR</th><td data-col="starter">RAG</td><td data-col="pro">✓ todos</td><td data-col="dedicado">✓ todos + VoiceAI</td></tr>
+              <tr><th scope="row">SSO e auditoria</th><td data-col="starter">Logs por equipe</td><td data-col="pro">SSO + trilha completa</td><td data-col="dedicado">+ integração SIEM</td></tr>
+              <tr><th scope="row">SLA · Suporte</th><td data-col="starter">Melhor esforço · horário comercial</td><td data-col="pro">99,5% · prioritário</td><td data-col="dedicado">99,9% · arquiteto dedicado</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7 · Próximo passo -->
+    <section class="step" data-title="Próximo passo" aria-label="Próximo passo">
+      <div class="in cta">
+        <div>
+          <h2 class="h1 rv">Pronto para operar IA<br><span class="ac">nos seus termos?</span></h2>
+          <p class="lead rv" style="--i:1">Em até 10 dias úteis, o diagnóstico entrega o caso de uso priorizado, a arquitetura e a estimativa de custos. E o valor volta como crédito nas primeiras mensalidades.</p>
+          <div class="actions rv" style="--i:2">
+            <a class="btn primary" href="https://trustio.com.br/planos.html#diagnostico" target="_blank" rel="noopener">Agendar diagnóstico <span class="arr" aria-hidden="true">→</span></a>
+            <a class="btn line" id="talkBtn" href="https://trustio.com.br/empresas.html#contato" target="_blank" rel="noopener">Falar com a Trustio</a>
+          </div>
+          <p class="fine rv" style="--i:3">Prefere e-mail? <a data-mail href="mailto:contato@trustio.com.br">contato@trustio.com.br</a> · respondemos em até 1 dia útil.<br>Planos sem fidelidade: cancele pelo portal do cliente, sem multa.</p>
+        </div>
+        <div class="summary spot rv" style="--i:2">
+          <div class="sh"><p class="label">Seu resumo</p><button class="btn quiet" id="editBtn">Alterar escolhas</button></div>
+          <dl>
+            <div class="row"><dt>Área</dt><dd id="sumSector">—</dd></div>
+            <div class="row"><dt>Volume</dt><dd id="sumVol">—</dd></div>
+            <div class="row"><dt>Ponto de partida</dt><dd>Diagnóstico · R$ 4.900</dd></div>
+            <div class="row"><dt>Plano sugerido</dt><dd id="sumPlan">—</dd></div>
+          </dl>
+          <p class="tip">Para a primeira mensagem bastam três linhas: o que você quer resolver, o tamanho da equipe e quando precisa rodando. Não envie contratos, dados de clientes ou documentos sensíveis nesse primeiro contato.</p>
+          <div class="sum-actions">
+            <a class="btn line sm" data-mail href="mailto:contato@trustio.com.br"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></svg>Escrever com este resumo</a>
+            <button class="btn quiet sm" id="copyBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h8"/></svg><span class="lbl">Copiar resumo</span></button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <button class="btn quiet back" id="prev"><span class="arr" aria-hidden="true">←</span> Voltar</button>
+    <span class="keys"><kbd>←</kbd> <kbd>→</kbd> para navegar</span>
+    <button class="btn primary" id="next">Continuar <span class="arr" aria-hidden="true">→</span></button>
+  </footer>
+</div>
+
+<script>
+const svg = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const I = {
+  law:svg('<path d="M12 3v18M5 21h14M4 7h16M7 7l-3 7a3 3 0 0 0 6 0zM17 7l-3 7a3 3 0 0 0 6 0z"/>'),
+  voice:svg('<path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4"/>'),
+  doc:svg('<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>'),
+  code:svg('<path d="m8 8-4 4 4 4M16 8l4 4-4 4M14 5l-4 14"/>'),
+  server:svg('<rect x="4" y="4" width="16" height="7" rx="2"/><rect x="4" y="13" width="16" height="7" rx="2"/><path d="M8 7.5h.01M8 16.5h.01"/>'),
+  search:svg('<circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/>'),
+  bot:svg('<rect x="4" y="8" width="16" height="11" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01"/>'),
+  chat:svg('<path d="M4 5h16v11H9l-5 4z"/>'),
+  bell:svg('<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"/>'),
+  chart:svg('<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'),
+  edit:svg('<path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/>')
+};
+const MARK_PATHS = '<path fill="url(#lid)" d="M8 30v-2Q8 8 28 8h40q20 0 20 20v2Z"/><path fill="url(#bd)" d="M8 42h34v19q0 7 6 7t6-7V42h34v26q0 20-20 20H28Q8 88 8 68Z"/>';
+const MARK = `<svg viewBox="0 0 96 96" aria-hidden="true">${MARK_PATHS}</svg>`;
+
+const SECTORS = {
+  juridico:{label:'Jurídico',icon:I.law,desc:'Jurisprudência, acervos, peças e alertas para escritórios e departamentos jurídicos.'},
+  atendimento:{label:'Atendimento',icon:I.voice,desc:'VoiceAI e Omnichannel: o mesmo agente na ligação, no WhatsApp e no e-mail.'},
+  documentos:{label:'Documentos e operações',icon:I.doc,desc:'Contratos, notas e laudos viram dados validados, com agentes nos seus fluxos.'},
+  tecnologia:{label:'Tecnologia e dados',icon:I.code,desc:'Modelos privados com API no padrão OpenAI, logs e custos por equipe.'}
+};
+const VOL = {'1':'1 caso de uso','5':'Até 5 casos de uso','mais':'Mais, com infraestrutura própria'};
+const DEMOS = {
+  juridico:{title:'Pergunte ao acervo. Receba a resposta com a fonte.',h1:'Você pergunta',
+    in:'<div class="bubble"><span class="typing" data-type="Qual o prazo de rescisão no contrato da unidade Sul?"></span></div>',
+    steps:['Busca no acervo autorizado','Leitura do contrato','Resposta com citação'],
+    h3:'Resposta com fonte',out:'<div class="bubble">30 dias, com aviso por escrito.</div><div class="src">↳ Contrato Sul · cl. 12.3</div><div class="review">✓ Pronto para revisão do time</div>'},
+  documentos:{title:'Envie o documento. Receba os dados validados.',h1:'Você envia',
+    in:`<div class="file"><span class="ico">${I.doc}</span><div>nota_fornecedor.pdf<small>1 página · exemplo</small></div></div><div class="bubble">Extraia CNPJ, valor e vencimento.</div>`,
+    steps:['Leitura e OCR','Extração dos campos','Validação'],
+    h3:'Campos extraídos',out:'<div class="field"><span>CNPJ</span>••.•••.•••/0001-••</div><div class="field"><span>Valor</span>R$ 12.480,00</div><div class="field"><span>Vencimento</span>10/03/2026</div><div class="review">✓ Validado · registrado na trilha</div>'},
+  atendimento:{title:'O cliente liga. O agente resolve e registra.',h1:'O cliente pede',
+    in:`<div class="file"><span class="ico">${I.voice}</span><div>Ligação recebida<small>número local · exemplo</small></div></div><div class="bubble"><span class="typing" data-type="Oi, preciso da segunda via do boleto."></span></div>`,
+    steps:['Agente de voz entende o pedido','Consulta o sistema autorizado','Envia e registra'],
+    h3:'Atendimento resolvido',out:'<div class="bubble">“Pronto! Enviei a segunda via no seu WhatsApp.”</div><div class="src">↳ Mesma conversa, voz → WhatsApp</div><div class="review">✓ Gravação e transcrição na trilha de auditoria</div>'},
+  tecnologia:{title:'Mesma API que seu time já usa. Seu perímetro.',h1:'Seu sistema chama',
+    in:'<div class="bubble code">POST /v1/chat/completions<br>model: "trustio-pro"<br><span class="typing" data-type="“Resuma o contrato 4402.”"></span></div>',
+    steps:['Endpoint padrão OpenAI','Modelo no ambiente privado','Log e custo por equipe'],
+    h3:'Resposta + registro',out:'<div class="bubble">Resumo do contrato 4402 gerado no seu ambiente.</div><div class="src">↳ ia.suaempresa.com.br · exemplo</div><div class="review">✓ Chamada registrada com uso e custo</div>'}
+};
+const FEATS = [
+  {k:'infra',icon:I.server,t:'Infraestrutura privada',s:'Ambientes dedicados, hospedados no Brasil.',d:'Execute modelos e aplicações com isolamento, desempenho previsível e controle operacional. Implantação privada ou dedicada, com modelos open source selecionados.',a:'Todos os planos',for:['tecnologia','documentos','juridico','atendimento']},
+  {k:'rag',icon:I.search,t:'RAG e busca inteligente',s:'Seus documentos viram respostas.',d:'Documentos e bases internas viram respostas contextualizadas e citadas. Cada pessoa recupera apenas o que tem permissão para ver.',a:'Todos os planos',for:['juridico','documentos']},
+  {k:'agents',icon:I.bot,t:'Agentes corporativos',s:'Fluxos automatizados com regras.',d:'Agentes conectados a sistemas, políticas e dados autorizados pela sua empresa. Gatilho → política → ação → registro. Ações sensíveis podem exigir aprovação humana.',a:'A partir do Pro',for:['documentos','juridico']},
+  {k:'ocr',icon:I.doc,t:'OCR e processamento',s:'Contratos, notas e laudos viram dados.',d:'Extraia, classifique e valide informações de documentos com pipelines adaptados aos seus processos.',a:'A partir do Pro',for:['documentos','juridico']},
+  {k:'voice',icon:I.voice,t:'VoiceAI',s:'Agentes de voz que soam brasileiros.',d:'Modelos Grok Voice da xAI orquestrados pela Trustio: telefonia com números locais, ferramentas, guardrails e transferência para humano com contexto. Áudio processado em infraestrutura parceira no Brasil.',a:'Plano Dedicado',for:['atendimento']},
+  {k:'omni',icon:I.chat,t:'Omnichannel',s:'Um agente, todos os canais.',d:'Voz, WhatsApp, Telegram, e-mail e SMS com o mesmo agente, a mesma memória e um só registro. O que foi dito por voz continua valendo no e-mail seguinte.',a:'Junto com o VoiceAI',for:['atendimento']},
+  {k:'api',icon:I.code,t:'API padrão OpenAI',s:'Migrar é trocar a URL.',d:'SDKs oficiais e frameworks como LangChain funcionam sem adaptação. Troque de modelo sem reescrever código: sem lock-in.',a:'Todos os planos',for:['tecnologia']},
+  {k:'obs',icon:I.chart,t:'Observabilidade e auditoria',s:'Logs, uso e custos desde a 1ª chamada.',d:'Logs e custos por equipe em todos os planos. SSO e trilha de auditoria completa no Pro; integração SIEM no Dedicado.',a:'Varia por plano',for:['tecnologia']},
+  {k:'jur1',icon:I.law,t:'Jurisprudência atualizada',s:'Decisões e publicações monitoradas.',d:'Monitore decisões, movimentações e publicações dos tribunais superiores e demais fontes conectadas, conforme a disponibilidade das fontes oficiais integradas.',a:'Trustio Jurídico',for:['juridico'],only:'juridico'},
+  {k:'jur2',icon:I.bell,t:'Seu agente avisa no celular',s:'Alertas quando algo relevante muda.',d:'Defina temas, processos, sessões ou causas sensíveis. O agente acompanha as fontes integradas e alerta os canais autorizados do seu time.',a:'Trustio Jurídico',for:['juridico'],only:'juridico'},
+  {k:'jur3',icon:I.doc,t:'Petições e peças prontas',s:'A partir dos modelos do escritório.',d:'Organize modelos, teses, playbooks e peças. A IA adapta o conteúdo ao contexto e às regras do escritório, com revisão humana configurável.',a:'Trustio Jurídico',for:['juridico'],only:'juridico'},
+  {k:'jur4',icon:I.chart,t:'Histórico de decisões',s:'Tendências por matéria e tribunal.',d:'Segmente por matéria, causa, tribunal e julgador quando disponível. Indicadores históricos não constituem garantia de resultado.',a:'Trustio Jurídico',for:['juridico'],only:'juridico'}
+];
+/* which plans each availability label covers (derived from the plan descriptions) */
+const AV = {'Todos os planos':['starter','pro','dedicado'],'A partir do Pro':['pro','dedicado'],'Plano Dedicado':['dedicado'],'Junto com o VoiceAI':['dedicado'],'Varia por plano':['starter','pro','dedicado']};
+const PLAN_SHORT = {starter:'Starter',pro:'Pro',dedicado:'Dedicado'};
+const PLAN_NAMES = {starter:'Starter · R$ 2.900/mês',pro:'Pro · R$ 7.900/mês',dedicado:'Dedicado · R$ 19.900/mês'};
+const LAYER = {boundary:['Trust boundary','Brasil · privado · isolado por cliente'],app:['Aplicações','Agentes · Voz · OCR'],trustio:['Trustio','Controle · Governança · APIs'],models:['Modelos','Escolha · Orquestração'],data:['Dados','Privados · Isolados · Auditáveis']};
+
+const S = {step:0, sector:null, vol:null, feat:null, featFor:null, seen:new Set([0])};
+const steps = [...document.querySelectorAll('.step')], N = steps.length;
+const $ = id => document.getElementById(id);
+const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const NARROW = matchMedia('(max-width: 980px)');
+const ready = () => !!(S.sector && S.vol);
+
+function recommend(){
+  const s=S.sector, v=S.vol;
+  if(!s||!v) return {plan:'pro',why:''};
+  if(v==='mais') return {plan:'dedicado',why:'Para mais de 5 casos de uso e infraestrutura própria, o <b>Dedicado</b> traz GPU, rede e identidade dedicadas.'};
+  if(s==='atendimento') return {plan:'dedicado',why:'O <b>VoiceAI</b> está incluso no plano <b>Dedicado</b>, com integrações sob medida.'};
+  if(v==='5') return {plan:'pro',why:'Até 5 casos de uso, com agentes, OCR, SSO e auditoria: o <b>Pro</b> cobre tudo.'};
+  if(s==='juridico'||s==='documentos') return {plan:'pro',why:'Agentes e OCR, base dos fluxos de '+(s==='juridico'?'jurídico':'documentos')+', entram a partir do <b>Pro</b>.'};
+  return {plan:'starter',why:'Para colocar 1 caso de uso em produção com API padrão OpenAI, o <b>Starter</b> é o caminho mais direto.'};
+}
+
+/* perimeter diagram: nested layers inside the trust boundary */
+function perimeter(id,live){
+  const L=[['boundary',8,26],['app',48,22],['trustio',88,18],['models',128,14],['data',168,10]];
+  const NAME={app:'APLICAÇÕES',trustio:'TRUSTIO',models:'MODELOS'};
+  const layers=L.map(([k,i,r])=>{
+    const w=400-2*i;
+    const t = k==='boundary' ? '<text x="24" y="33">TRUST BOUNDARY</text><text x="376" y="33" text-anchor="end">BR / PRIVATE</text>'
+      : k==='data' ? `<g transform="translate(188 178) scale(.25)">${MARK_PATHS}</g><text x="200" y="221" text-anchor="middle">DADOS</text>`
+      : `<text x="${i+16}" y="${i+25}">${NAME[k]}</text>`;
+    return `<g class="ly" data-l="${k}"><rect x="${i}" y="${i}" width="${w}" height="${w}" rx="${r}"/>${t}</g>`;
+  }).join('');
+  const packets = live ? [['M222 168V56',0],['M232 222H344',.8],['M178 232V344',1.6],['M168 178H56',2.4]].map(([d,b])=>
+    `<circle class="pk" r="2.4" opacity="0"><animateMotion path="${d}" dur="3.2s" begin="${b}s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.12;.78;1" dur="3.2s" begin="${b}s" repeatCount="indefinite"/></circle>`).join('') : '';
+  return `<svg class="perim${live?' anim':''}" viewBox="0 0 400 400" role="img" aria-label="Diagrama: aplicações, Trustio, modelos e dados dentro de um perímetro privado no Brasil"><defs><radialGradient id="${id}-glow"><stop offset="0" stop-color="#2563eb" stop-opacity=".32"/><stop offset="1" stop-color="#2563eb" stop-opacity="0"/></radialGradient></defs><circle cx="200" cy="200" r="130" fill="url(#${id}-glow)"/>${layers}${packets}</svg>`;
+}
+$('heroArt').innerHTML = perimeter('hero',true);
+$('secArt').innerHTML = perimeter('sec',false);
+const heroSvg = $('heroArt').querySelector('svg');
+if(REDUCED) heroSvg.pauseAnimations();
+
+/* step 2 · choices */
+$('sectors').innerHTML = Object.entries(SECTORS).map(([k,o]) =>
+  `<button class="choice spot" data-s="${k}" aria-pressed="false"><span class="ic">${o.icon}</span><span class="mark" aria-hidden="true"></span><strong>${o.label}</strong><span class="d">${o.desc}</span></button>`).join('');
+$('sectors').addEventListener('click',e=>{const b=e.target.closest('.choice');if(!b)return;S.sector=b.dataset.s;sync();});
+$('volume').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.vol=b.dataset.v;sync();});
+
+function sync(){
+  document.querySelectorAll('.choice').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===S.sector));
+  document.querySelectorAll('#volume button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===S.vol));
+  const h=$('hint');
+  h.classList.remove('nudge'); h.classList.toggle('ok',ready());
+  h.textContent = ready() ? `Ótimo: vamos mostrar a Trustio para ${SECTORS[S.sector].label.toLowerCase()}.`
+    : S.sector ? 'Agora escolha o volume.' : S.vol ? 'Agora escolha uma área.' : 'Escolha uma área e o volume para continuar.';
+  renderFeats(); renderPlans(); renderSummary(); nav(); syncURL();
+}
+function nudge(){const h=$('hint');h.classList.remove('nudge');void h.offsetWidth;h.classList.add('nudge');}
+
+/* step 3 · demo */
+let timers=[];
+function clearT(){timers.forEach(clearTimeout);timers=[];}
+function T(fn,ms){timers.push(setTimeout(fn,ms));}
+function typeInto(el,text,speed,done){let i=0;el.textContent='';(function tick(){el.textContent=text.slice(0,++i);if(i<text.length)T(tick,speed);else{el.classList.remove('typing');done&&done();}})();}
+function follow(el){ /* stacked layouts: keep the newest part of the demo in view */
+  const st=steps[S.step], r=el.getBoundingClientRect(), b=st.getBoundingClientRect();
+  if(r.bottom>b.bottom-8) st.scrollBy({top:r.bottom-b.bottom+24,behavior:REDUCED?'auto':'smooth'});
+}
+function runDemo(){
+  clearT();
+  const d=DEMOS[S.sector||'juridico'], beats=['b1','b2','b3'].map($), bar=$('d2bar'), chat=$('chat');
+  $('demoTitle').textContent=d.title; $('b1t').textContent=d.h1; $('b3t').textContent=d.h3;
+  chat.innerHTML=`<div class="msg me">${d.in}</div>`;
+  $('d2c').innerHTML=d.steps.map(s=>`<div><i></i>${s}</div>`).join('');
+  $('trail').innerHTML='';
+  const t=chat.querySelector('[data-type]'), rows=[...$('d2c').children];
+  const reply=()=>{
+    $('thinking')?.remove();
+    chat.insertAdjacentHTML('beforeend',`<div class="msg ai"><span class="av">${MARK}</span><div class="out">${d.out}</div></div>`);
+    $('trail').innerHTML='<div>09:41 · execução <b>registrada</b> na trilha de auditoria</div>';
+  };
+  if(REDUCED){
+    if(t){t.textContent=t.dataset.type;t.classList.remove('typing');}
+    rows.forEach(r=>r.classList.add('done')); bar.style.width='100%';
+    beats.forEach(b=>b.classList.add('on')); reply(); return;
+  }
+  bar.style.transition='none'; bar.style.width='0'; void bar.offsetWidth; bar.style.transition='';
+  beats.forEach(b=>b.classList.remove('on')); beats[0].classList.add('on');
+  if(t) T(()=>typeInto(t,t.dataset.type,26,()=>T(stage2,400)),500); else T(stage2,1200);
+  function stage2(){
+    beats[1].classList.add('on'); bar.style.width='100%';
+    chat.insertAdjacentHTML('beforeend',`<div class="msg ai" id="thinking"><span class="av">${MARK}</span><span class="thinking"><span class="dots3" aria-hidden="true"><i></i><i></i><i></i></span><span id="thinkTxt">${d.steps[0]}…</span></span></div>`);
+    follow($('thinking'));
+    rows.forEach((r,i)=>{
+      T(()=>{r.classList.add('run');const tt=$('thinkTxt');if(tt)tt.textContent=d.steps[i]+'…';},i*720);
+      T(()=>{r.classList.remove('run');r.classList.add('done');},i*720+680);
+    });
+    T(()=>{reply();beats[2].classList.add('on');follow(chat.lastElementChild);},rows.length*720+250);
+  }
+}
+$('replay').addEventListener('click',runDemo);
+
+/* step 4 · features: list + detail panel (accordion on narrow screens) */
+function hl(f,s){if(!S.sector)return false;return s==='juridico'?f.only==='juridico':f.for.includes(s);}
+function avail(f){
+  const pl=AV[f.a];
+  const chips = pl
+    ? ['starter','pro','dedicado'].map(p=>pl.includes(p)?`<span class="chip on">${PLAN_SHORT[p]}</span>`:`<span class="chip">${PLAN_SHORT[p]}<span class="sr"> (não incluso)</span></span>`).join('')
+    : `<span class="chip on">${f.a}</span>`;
+  const note = f.a==='Varia por plano'||f.a==='Junto com o VoiceAI' ? `<p class="av-note">${f.a}</p>` : '';
+  return `<div class="avail"><p class="label">Disponível em</p><div class="chips">${chips}</div>${note}</div>`;
+}
+function renderFeats(){
+  const s=S.sector||'tecnologia';
+  const rank=f=>hl(f,s)?2:f.for.includes(s)?1:0;
+  const list=FEATS.filter(f=>!f.only||f.only===s).sort((a,b)=>rank(b)-rank(a)).slice(0,8);
+  if(S.featFor!==s){S.feat=list[0].k;S.featFor=s;}
+  $('featSub').textContent = S.sector ? `Destacamos o que mais importa para ${SECTORS[s].label.toLowerCase()}. Selecione um item para ver os detalhes.` : 'Selecione um item para ver os detalhes.';
+  $('feats').innerHTML = list.map(f=>{
+    const mine=hl(f,s);
+    return `<div class="fi${mine?' mine':''}" data-k="${f.k}"><button class="fbtn" aria-expanded="false" aria-controls="fm-${f.k}"><span class="ic">${f.icon}</span><span><span class="tt">${f.t}</span><span class="ss">${f.s}</span></span>${mine?'<span class="fdot" title="Para você"><span class="sr">Para você</span></span>':'<span></span>'}<span class="chev" aria-hidden="true"></span></button><div class="more" id="fm-${f.k}"><div><p class="pd">${f.d}</p>${avail(f)}</div></div></div>`;
+  }).join('');
+  selectFeat(S.feat);
+}
+function selectFeat(k){
+  S.feat=k; let cur=null;
+  document.querySelectorAll('.fi').forEach(el=>{
+    const on=el.dataset.k===k; el.classList.toggle('sel',on);
+    el.querySelector('.fbtn').setAttribute('aria-expanded',on); if(on)cur=el;
+  });
+  const f=FEATS.find(x=>x.k===k); if(!f)return;
+  $('fpanel').innerHTML=`<div class="pin">${cur&&cur.classList.contains('mine')?'<span class="flag">Para você</span>':''}<span class="pic">${f.icon}</span><h3>${f.t}</h3><p class="ps">${f.s}</p><p class="pd">${f.d}</p>${avail(f)}</div>`;
+}
+$('feats').addEventListener('click',e=>{
+  const b=e.target.closest('.fbtn'); if(!b)return;
+  const k=b.closest('.fi').dataset.k;
+  selectFeat(NARROW.matches&&S.feat===k?null:k);
+});
+$('feats').addEventListener('keydown',e=>{
+  if(e.key!=='ArrowDown'&&e.key!=='ArrowUp')return;
+  const bs=[...document.querySelectorAll('.fbtn')], i=bs.indexOf(document.activeElement); if(i<0)return;
+  e.preventDefault();
+  const n=bs[(i+(e.key==='ArrowDown'?1:-1)+bs.length)%bs.length]; n.focus();
+  if(!NARROW.matches) selectFeat(n.closest('.fi').dataset.k);
+});
+
+/* step 5 · security: each guarantee lights up its layer */
+const secItems=[...document.querySelectorAll('.secitem')];
+let secI=0, secHold=false;
+function hlSec(i){
+  secItems.forEach((x,j)=>x.classList.toggle('on',j===i));
+  const l=secItems[i].dataset.l;
+  document.querySelectorAll('#secArt .ly').forEach(g=>g.classList.toggle('hl',g.dataset.l===l));
+  $('secCap').innerHTML=`<b>${LAYER[l][0]}</b><span>${LAYER[l][1]}</span>`;
+}
+function runSec(){
+  secI=0; secHold=false; hlSec(0);
+  if(REDUCED) return;
+  (function tick(){T(()=>{if(!secHold){secI=(secI+1)%secItems.length;hlSec(secI);}tick();},3200);})();
+}
+const pickSec=e=>{const it=e.target.closest('.secitem');if(!it)return;secHold=true;secI=secItems.indexOf(it);hlSec(secI);};
+$('seclist').addEventListener('mouseover',pickSec);
+$('seclist').addEventListener('click',pickSec);
+$('seclist').addEventListener('mouseleave',()=>{secHold=false;});
+
+/* step 6 · plans */
+function renderPlans(){
+  const r=recommend(), on=ready();
+  document.querySelectorAll('.plan').forEach(p=>p.classList.toggle('rec',on&&p.dataset.plan===r.plan));
+  document.querySelectorAll('[data-col]').forEach(c=>c.classList.toggle('hl',on&&c.dataset.col===r.plan));
+  $('why').innerHTML=r.why;
+}
+$('planCards').addEventListener('click',e=>{
+  const b=e.target.closest('.incl'); if(!b)return;
+  const p=b.closest('.plan'), open=!p.classList.contains('open');
+  p.classList.toggle('open',open); b.setAttribute('aria-expanded',open);
+  b.lastElementChild.textContent=open?'Ocultar':'Ver o que inclui';
+});
+document.querySelector('.tabs').addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b)return;
+  document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-pressed',x===b));
+  $('planCards').hidden=b.dataset.tab!=='cards'; $('planCmp').hidden=b.dataset.tab!=='cmp';
+});
+
+/* step 7 · summary, pre-written e-mail, copy */
+function summaryText(){
+  const l=['Olá, Trustio.','','Fiz o tour e quero conversar sobre o diagnóstico de caso de uso.',''];
+  if(S.sector) l.push('Área: '+SECTORS[S.sector].label);
+  if(S.vol) l.push('Volume: '+VOL[S.vol]);
+  if(ready()) l.push('Plano sugerido: '+PLAN_NAMES[recommend().plan]);
+  l.push('','O que queremos resolver: ','Tamanho da equipe: ','Quando precisamos rodando: ');
+  return l.join('\n');
+}
+function renderSummary(){
+  $('sumSector').textContent=S.sector?SECTORS[S.sector].label:'—';
+  $('sumVol').textContent=S.vol?VOL[S.vol]:'—';
+  $('sumPlan').textContent=ready()?PLAN_NAMES[recommend().plan]:'—';
+  const t=$('talkBtn');
+  t.href = S.sector==='juridico'?'https://trustio.com.br/juridico/':S.sector==='atendimento'?'https://trustio.com.br/voice.html':'https://trustio.com.br/empresas.html#contato';
+  t.textContent = S.sector==='juridico'?'Planejar implantação jurídica':S.sector==='atendimento'?'Solicitar o VoiceAI':'Falar com a Trustio';
+  const subject='Diagnóstico de caso de uso'+(S.sector?' · '+SECTORS[S.sector].label:'');
+  const href='mailto:contato@trustio.com.br?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(summaryText());
+  document.querySelectorAll('[data-mail]').forEach(a=>a.href=href);
+}
+$('copyBtn').addEventListener('click',async()=>{
+  const txt=summaryText(), btn=$('copyBtn'), lbl=btn.querySelector('.lbl');
+  let ok=false;
+  try{await navigator.clipboard.writeText(txt);ok=true;}
+  catch(e){
+    const ta=document.createElement('textarea');ta.value=txt;ta.setAttribute('readonly','');ta.style.cssText='position:fixed;opacity:0';
+    document.body.appendChild(ta);ta.select();try{ok=document.execCommand('copy');}catch(_){}ta.remove();
+  }
+  lbl.textContent=ok?'Copiado':'Não foi possível copiar'; btn.classList.toggle('ok',ok);
+  setTimeout(()=>{lbl.textContent='Copiar resumo';btn.classList.remove('ok');},2200);
+});
+$('editBtn').addEventListener('click',()=>go(1));
+$('ctx').addEventListener('click',()=>go(1));
+
+/* navigation */
+$('rail').innerHTML = steps.map((s,i)=>`<button data-tip="${s.dataset.title}" aria-label="Passo ${i+1}: ${s.dataset.title}"></button>`).join('');
+const railBtns=[...$('rail').children];
+function canLeave(i){return !(i===1&&!ready());}
+function go(n){
+  n=Math.max(0,Math.min(N-1,n));
+  if(n>S.step){for(let i=S.step;i<n;i++){if(!canLeave(i)){n=i;break;}}}
+  if(n===S.step){if(!canLeave(n))nudge();return;}
+  show(n);
+}
+function show(n){
+  steps.forEach((s,i)=>{s.classList.toggle('active',i===n);s.classList.toggle('past',i<n);s.inert=i!==n;});
+  steps[n].scrollTop=0; S.step=n; S.seen.add(n); clearT();
+  if(!REDUCED) heroSvg[n===0?'unpauseAnimations':'pauseAnimations']();
+  if(n===2) runDemo();
+  if(n===4) runSec();
+  nav(); syncURL(); fade();
+}
+function nav(){
+  const i=S.step;
+  $('app').classList.toggle('first',i===0);
+  $('stepNum').textContent=String(i+1).padStart(2,'0');
+  $('stepTitle').textContent=steps[i].dataset.title;
+  railBtns.forEach((b,j)=>{
+    b.classList.toggle('done',j<i); b.classList.toggle('on',j===i); b.classList.toggle('seen',S.seen.has(j)&&j>i);
+    j===i?b.setAttribute('aria-current','step'):b.removeAttribute('aria-current');
+  });
+  const c=$('ctx');
+  c.hidden=!(S.sector&&i>=2);
+  if(S.sector){c.innerHTML=`${SECTORS[S.sector].label}${I.edit}`;c.setAttribute('aria-label',`Área: ${SECTORS[S.sector].label}. Alterar escolhas`);}
+  $('prev').style.visibility=i===0?'hidden':'visible';
+  $('next').style.visibility=(i===0||i===N-1)?'hidden':'visible';
+  $('next').setAttribute('aria-disabled',String(!canLeave(i)));
+}
+function syncURL(){
+  try{
+    const p=new URLSearchParams(location.search);
+    S.step?p.set('step',S.step+1):p.delete('step');
+    S.sector?p.set('s',S.sector):p.delete('s');
+    S.vol?p.set('v',S.vol):p.delete('v');
+    const qs=p.toString();
+    history.replaceState(null,'',location.pathname+(qs?'?'+qs:'')+location.hash);
+  }catch(e){/* sandboxed preview: state stays in memory */}
+}
+/* fade the bottom edge while there is more to scroll */
+function fade(){const s=steps[S.step];s.classList.toggle('cut',s.scrollHeight-s.scrollTop-s.clientHeight>6);}
+steps.forEach(s=>{s.addEventListener('scroll',fade,{passive:true});new ResizeObserver(fade).observe(s.firstElementChild);});
+addEventListener('resize',fade);
+
+$('prev').addEventListener('click',()=>go(S.step-1));
+$('next').addEventListener('click',()=>go(S.step+1));
+document.querySelectorAll('[data-next]').forEach(b=>b.addEventListener('click',()=>go(S.step+1)));
+$('rail').addEventListener('click',e=>{const i=railBtns.indexOf(e.target.closest('button'));if(i>=0)go(i);});
+document.addEventListener('keydown',e=>{
+  if(e.altKey||e.ctrlKey||e.metaKey||e.shiftKey)return;
+  if(e.target.closest&&e.target.closest('input,textarea,select,.cmpwrap'))return;
+  if(e.key==='ArrowRight')go(S.step+1);
+  if(e.key==='ArrowLeft')go(S.step-1);
+});
+/* swipe: horizontal only, and never while scrolling the comparison table */
+let sx=null,sy=0;
+$('main').addEventListener('touchstart',e=>{if(e.target.closest('.cmpwrap')){sx=null;return;}sx=e.touches[0].clientX;sy=e.touches[0].clientY;},{passive:true});
+$('main').addEventListener('touchend',e=>{
+  if(sx===null)return;
+  const t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy; sx=null;
+  if(Math.abs(dx)>70&&Math.abs(dx)>Math.abs(dy)*2)go(S.step+(dx<0?1:-1));
+});
+/* spotlight that follows the pointer on cards */
+if(matchMedia('(hover: hover)').matches) document.addEventListener('pointermove',e=>{
+  const el=e.target.closest&&e.target.closest('.spot'); if(!el)return;
+  const r=el.getBoundingClientRect();
+  el.style.setProperty('--mx',(e.clientX-r.left)+'px'); el.style.setProperty('--my',(e.clientY-r.top)+'px');
+},{passive:true});
+
+/* restore from link: ?step=N&s=juridico&v=5 */
+const q=new URLSearchParams(location.search);
+if(SECTORS[q.get('s')])S.sector=q.get('s');
+if(VOL[q.get('v')])S.vol=q.get('v');
+let first=Math.max(0,Math.min(N-1,(parseInt(q.get('step'),10)||1)-1));
+if(first>1&&!ready()) first=1;
+S.seen.add(first);
+sync(); show(first);
+</script>
+</body>
+</html>
