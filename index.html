@@ -3744,11 +3744,18 @@ function openM(id){
 }
 function closeAll(){["m-detail","m-data","m-brief","m-assistant"].forEach(i=>{$(i).hidden=true});$("deck").hidden=true;$("guideLayer").hidden=true;document.documentElement.classList.remove("sn-open");$("snBackdrop").hidden=true;$("navMenuBtn").setAttribute("aria-expanded","false");syncInert()}
 function layerOpen(){return ["m-detail","m-data","m-brief","m-assistant"].some(i=>!$(i).hidden)||!$("deck").hidden||!$("guideLayer").hidden}
+function focusReturn(back){
+  const nav=$("sideNav");
+  const drawerClosed=back&&nav&&nav.contains(back)&&!document.documentElement.classList.contains("sn-open")&&matchMedia("(max-width: 1099.98px)").matches;
+  if(drawerClosed)return $("navMenuBtn");
+  if(back&&back.isConnected&&back!==document.body&&back!==document.documentElement)return back;
+  return $("top");
+}
 function dismiss(){
   const restore=layerOpen(),back=lastFocus;
   if(restore){
     pageShell().forEach(el=>el.removeAttribute("inert"));
-    const target=back&&back.isConnected&&back!==document.body&&back!==document.documentElement?back:$("top");
+    const target=focusReturn(back);
     if(target&&target.focus)target.focus();
   }
   closeAll();
