@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Uma carteira empresarial para o importador brasileiro pagar o fornecedor chinês com a mesma facilidade de um Pix: uma conta, três moedas (BRL, USD, CNY) e um console de operações.">
 <meta name="theme-color" content="#FFC414">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23FFC414'/%3E%3Cpath d='M9 23V9h3.2l3.8 8.2L19.8 9H23v14h-2.6v-8.4L17.2 23h-2.4l-3.2-8.4V23H9z' fill='%230B0B0B'/%3E%3C/svg%3E">
 <script>try{var qp=new URLSearchParams(location.search).get("theme"),st=localStorage.getItem("nxp-theme"),t=(qp==="dark"||qp==="light")?qp:(st==="dark"||st==="light")?st:(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");document.documentElement.dataset.theme=t;if(localStorage.getItem("nxp-notice")==="off")document.documentElement.dataset.notice="off";}catch(e){document.documentElement.dataset.theme="light";}</script>
@@ -2418,10 +2419,10 @@
         <svg class="sn-pref-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17Z" fill="currentColor"/></svg>
         <span class="sn-lbl" data-l="Tema||Theme" aria-hidden="true"></span>
         <div class="pill-switch theme-switch" role="group" aria-label="Tema / Theme">
-          <button type="button" data-theme="light" aria-pressed="true" aria-label="Light">
+          <button type="button" data-theme="light" aria-pressed="true" data-la="Claro||Light" aria-label="Claro">
             <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="3"/><path d="M8 1.5v1.7M8 12.8v1.7M1.5 8h1.7M12.8 8h1.7M3.4 3.4l1.2 1.2M11.4 11.4l1.2 1.2M12.6 3.4l-1.2 1.2M4.6 11.4l-1.2 1.2"/></svg>
           </button>
-          <button type="button" data-theme="dark" aria-pressed="false" aria-label="Dark">
+          <button type="button" data-theme="dark" aria-pressed="false" data-la="Escuro||Dark" aria-label="Escuro">
             <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.5 9.8A5.8 5.8 0 0 1 6.2 2.5a5.8 5.8 0 1 0 7.3 7.3Z"/></svg>
           </button>
         </div>
@@ -2481,7 +2482,7 @@
 <!-- Generic detail modal -->
 <div class="modal-backdrop" id="m-detail" hidden>
   <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="mdt-title">
-    <div class="modal-head"><div><div class="lbl" id="mdt-kick" style="font-size:10.5px;letter-spacing:.11em;text-transform:uppercase;color:var(--subtle);font-weight:700"></div><h3 id="mdt-title"></h3></div><button class="modal-close" data-close type="button" aria-label="Close">✕</button></div>
+    <div class="modal-head"><div><div class="lbl" id="mdt-kick" style="font-size:10.5px;letter-spacing:.11em;text-transform:uppercase;color:var(--subtle);font-weight:700"></div><h3 id="mdt-title"></h3></div><button class="modal-close" data-close type="button" data-la="Fechar||Close" aria-label="Fechar">✕</button></div>
     <div class="modal-body" id="mdt-body"></div>
   </div>
 </div>
@@ -2489,7 +2490,7 @@
 <!-- Data modal -->
 <div class="modal-backdrop" id="m-data" hidden>
   <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="md-title">
-    <div class="modal-head"><div><h3 id="md-title" data-l="Dados de demonstração||Demo data"></h3></div><button class="modal-close" data-close type="button" aria-label="Close">✕</button></div>
+    <div class="modal-head"><div><h3 id="md-title" data-l="Dados de demonstração||Demo data"></h3></div><button class="modal-close" data-close type="button" data-la="Fechar||Close" aria-label="Fechar">✕</button></div>
     <div class="modal-body">
       <p class="de-intro" data-l="Tudo o que você faz no painel (decisões de KYB, pagamentos, regras, conciliação) fica salvo apenas neste navegador. Exporte para guardar um cenário, importe para retomá-lo ou restaure os dados iniciais.||Everything you do in the panel (KYB decisions, payments, rules, reconciliation) is saved in this browser only. Export to keep a scenario, import to resume it, or restore the initial data."></p>
       <div class="mbtns">
@@ -2506,7 +2507,7 @@
 <!-- Briefing modal -->
 <div class="modal-backdrop" id="m-brief" hidden>
   <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="mb-title">
-    <div class="modal-head"><div><h3 id="mb-title" data-l="Briefing do dia||Daily briefing"></h3></div><button class="modal-close" data-close type="button" aria-label="Close">✕</button></div>
+    <div class="modal-head"><div><h3 id="mb-title" data-l="Briefing do dia||Daily briefing"></h3></div><button class="modal-close" data-close type="button" data-la="Fechar||Close" aria-label="Fechar">✕</button></div>
     <div class="modal-body"><div class="brief-prev" id="briefPrev"></div></div>
     <div class="modal-foot">
       <span id="briefMsg" role="status"></span>
@@ -2520,21 +2521,21 @@
   <aside class="asst-panel" role="dialog" aria-modal="true" aria-labelledby="asst-title">
     <header class="asst-head">
       <div class="asst-head-txt"><h3 id="asst-title" data-l="Assistente do painel||Panel assistant"></h3><p class="asst-src" data-l="Respostas locais, por regras: usa o resumo do vídeo e os números atuais do painel. Nada é enviado para fora.||Local, rule-based answers: uses the video summary and the panel's current numbers. Nothing is sent out."></p></div>
-      <div class="asst-head-btns"><button class="asst-ico" id="asstClear" type="button" data-la="Limpar conversa||Clear conversation">↺</button><button class="asst-ico" data-close type="button" aria-label="Close">✕</button></div>
+      <div class="asst-head-btns"><button class="asst-ico" id="asstClear" type="button" data-la="Limpar conversa||Clear conversation">↺</button><button class="asst-ico" data-close type="button" data-la="Fechar||Close" aria-label="Fechar">✕</button></div>
     </header>
     <div class="asst-log" id="asstLog" tabindex="0" aria-live="polite"></div>
     <form class="asst-form" id="asstForm">
-      <textarea id="asstIn" rows="1" data-lp="Pergunte sobre o produto ou a operação…||Ask about the product or the operation…"></textarea>
+      <textarea id="asstIn" rows="1" data-lp="Pergunte sobre o produto ou a operação…||Ask about the product or the operation…" data-la="Pergunte sobre o produto ou a operação…||Ask about the product or the operation…" aria-label="Pergunte sobre o produto ou a operação…"></textarea>
       <button class="asst-send" type="submit" data-la="Enviar||Send"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h11M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     </form>
   </aside>
 </div>
 
 <!-- Deck -->
-<div id="deck" hidden role="dialog" aria-modal="true" aria-label="Presentation">
+<div id="deck" hidden role="dialog" aria-modal="true" aria-label="Apresentar">
   <div class="deck-bar">
     <div class="deck-brand"><strong>NexaPay Trading Wallet</strong><span id="deckCount"></span></div>
-    <div class="sp"><div class="dots" id="deckDots"></div><button class="deck-btn" id="deckPrev" type="button">←</button><button class="deck-btn" id="deckNext" type="button">→</button><button class="deck-btn" id="deckClose" type="button" data-l="Fechar||Close"></button></div>
+    <div class="sp"><div class="dots" id="deckDots"></div><button class="deck-btn" id="deckPrev" type="button" data-la="Slide anterior||Previous slide" aria-label="Slide anterior">←</button><button class="deck-btn" id="deckNext" type="button" data-la="Próximo slide||Next slide" aria-label="Próximo slide">→</button><button class="deck-btn" id="deckClose" type="button" data-l="Fechar||Close"></button></div>
   </div>
   <div class="deck-progress"><div id="deckBar"></div></div>
   <div class="stage"><div class="slide" id="slide"></div></div>
@@ -2594,6 +2595,7 @@ window.NX_ZH={
 "Copy text":"复制文本",
 "Daily briefing":"每日简报",
 "Data":"数据",
+"Dark":"深色",
 "Demo data":"演示数据",
 "Document request":"补件请求",
 "Documents needed":"需补充文件",
@@ -2633,6 +2635,7 @@ window.NX_ZH={
 "KYB: 1st approval, awaiting 2nd reviewer":"KYB：第一次批准，等待第二位审核人",
 "KYB: information requested":"KYB：已要求补充信息",
 "Key rotation overdue":"密钥轮换已逾期",
+"Light":"浅色",
 "Language":"语言",
 "Licensed Brazilian partner · Pix and FX":"巴西持牌合作方 · Pix 与换汇",
 "Licensed escrow provider":"持牌托管服务商",
@@ -2641,6 +2644,7 @@ window.NX_ZH={
 "Limits: review change":"限额：复核变更",
 "Local, rule-based answers: uses the video summary and the panel's current numbers. Nothing is sent out.":"本地规则应答：使用视频摘要和面板当前数据，不向外发送任何内容。",
 "Missing: commercial invoice.":"缺少：商业发票。",
+"Next slide":"下一张",
 "No confirmation from the provider within the expected time.":"服务商未在预期时间内确认。",
 "Only payments in processing can advance. Resolve the review, documents or exception first.":"只有处理中的付款才能推进。请先处理审核、文件或异常。",
 "Open menu":"打开菜单",
@@ -2656,6 +2660,7 @@ window.NX_ZH={
 "Pix inflows (BRL) · Brazilian partner":"Pix 入账（BRL）· 巴西合作方",
 "Preferences":"偏好设置",
 "Present":"演示",
+"Previous slide":"上一张",
 "Print":"打印",
 "Processing":"处理中",
 "Proof of address":"地址证明",
@@ -3029,7 +3034,7 @@ function head(n,meta,ins){
   return h;
 }
 function foot(n){
-  const prev=n>1?'<button class="step-nav-btn" data-a="step" data-n="'+(n-1)+'">← '+T("Etapa ","Step ","第 ")+(n-1)+T(": ",": "," 步：")+esc(TA(STEPS[n-2].short))+'</button>':'<button class="step-nav-btn" disabled>←</button>';
+  const prev=n>1?'<button class="step-nav-btn" data-a="step" data-n="'+(n-1)+'">← '+T("Etapa ","Step ","第 ")+(n-1)+T(": ",": "," 步：")+esc(TA(STEPS[n-2].short))+'</button>':'<button class="step-nav-btn" disabled aria-label="'+esc(T("Etapa anterior","Previous step","上一步"))+'">←</button>';
   const next=n<4?'<button class="step-nav-btn primary" data-a="step" data-n="'+(n+1)+'">'+T("Próximo · Etapa ","Next · Step ","下一步 · 第 ")+(n+1)+T(": ",": "," 步：")+esc(TA(STEPS[n].short))+' →</button>':'<button class="step-nav-btn primary" data-a="step" data-n="1">'+T("Voltar à visão geral","Back to the overview","返回总览")+' ↺</button>';
   return '<div class="step-footer-nav">'+prev+next+'</div>';
 }
@@ -3041,6 +3046,10 @@ const demoTag=()=>'<span class="demo-tag">'+T("demo","demo","演示")+'</span>';
 function renderShell(){
   document.documentElement.lang=LANG==="pt"?"pt-BR":LANG==="zh"?"zh-CN":"en";
   document.title="NexaPay Trading Wallet · "+T("Console de operações","Operations console","运营控制台");
+  const heroSub=document.querySelector(".hero .sub");
+  if(heroSub){const p=heroSub.getAttribute("data-l").split("||");const md=document.querySelector('meta[name="description"]');if(md)md.setAttribute("content",T(p[0],p[1]))}
+  $("sideNav").setAttribute("aria-label",T("Menu","Menu","菜单"));
+  $("deck").setAttribute("aria-label",T("Apresentar","Present"));
   if(renderShell.lang!==LANG){
     renderShell.lang=LANG;
     document.querySelectorAll("[data-l]").forEach(el=>{const p=el.getAttribute("data-l").split("||");el.textContent=T(p[0],p[1])});
@@ -3715,7 +3724,7 @@ const CHG={
 };
 const LIVE={bCnpj:1,bSid:1,bPayer:1,bOrder:1,audF:1};
 document.addEventListener("click",ev=>{
-  const c=ev.target.closest("[data-close]");if(c){closeAll();return}
+  const c=ev.target.closest("[data-close]");if(c){dismiss();return}
   const el=ev.target.closest("[data-a]");if(!el)return;
   if(el.disabled)return;if(el.tagName==="A")ev.preventDefault();
   const f=ACT[el.dataset.a];if(f)f(el.dataset,el);
@@ -3726,9 +3735,25 @@ setInterval(()=>{let exp=false;document.querySelectorAll("[data-exp]").forEach(e
 
 // ========== MODALS, DATA, BRIEFING ==========
 let lastFocus=null;
-function openM(id){closeAll();lastFocus=document.activeElement;$(id).hidden=false;const f=$(id).querySelector("textarea,button,input");if(f)f.focus()}
-function closeAll(){["m-detail","m-data","m-brief","m-assistant"].forEach(i=>{$(i).hidden=true});$("deck").hidden=true;$("guideLayer").hidden=true;document.documentElement.classList.remove("sn-open");$("snBackdrop").hidden=true;$("navMenuBtn").setAttribute("aria-expanded","false")}
-document.querySelectorAll(".modal-backdrop,.asst-backdrop").forEach(b=>b.addEventListener("mousedown",ev=>{if(ev.target===b)closeAll()}));
+function pageShell(){return document.querySelectorAll("body > a.skip-link, #sideNav, #snBackdrop, #snTip, header.topbar, #top")}
+function syncInert(){const open=layerOpen();pageShell().forEach(el=>{if(open)el.setAttribute("inert","");else el.removeAttribute("inert")})}
+function openM(id){
+  closeAll();lastFocus=document.activeElement;const root=$(id);root.hidden=false;syncInert();
+  const f=root.querySelector("textarea, .modal-body button:not([disabled]), .modal-foot button:not([disabled])")||root.querySelector("button:not([data-close])");
+  if(f)f.focus();
+}
+function closeAll(){["m-detail","m-data","m-brief","m-assistant"].forEach(i=>{$(i).hidden=true});$("deck").hidden=true;$("guideLayer").hidden=true;document.documentElement.classList.remove("sn-open");$("snBackdrop").hidden=true;$("navMenuBtn").setAttribute("aria-expanded","false");syncInert()}
+function layerOpen(){return ["m-detail","m-data","m-brief","m-assistant"].some(i=>!$(i).hidden)||!$("deck").hidden||!$("guideLayer").hidden}
+function dismiss(){
+  const restore=layerOpen(),back=lastFocus;
+  if(restore){
+    pageShell().forEach(el=>el.removeAttribute("inert"));
+    const target=back&&back.isConnected&&back!==document.body&&back!==document.documentElement?back:$("top");
+    if(target&&target.focus)target.focus();
+  }
+  closeAll();
+}
+document.querySelectorAll(".modal-backdrop,.asst-backdrop").forEach(b=>b.addEventListener("click",ev=>{if(ev.target===b)dismiss()}));
 function dataSummary(){$("dataSummary").innerHTML='<dl class="kv">'+kvRow(T("Casos de KYB","KYB cases","KYB 案件"),S.kyb.length)+kvRow(T("Pagamentos","Payments","付款"),S.payments.length)+kvRow(T("Exceções","Exceptions","异常"),S.exceptions.length)+kvRow(T("Entradas Pix","Pix inflows","Pix 入账"),S.pix.length)+kvRow(T("Ordens de escrow","Escrow orders","托管订单"),S.escrows.length)+kvRow(T("Registros de auditoria","Audit entries","审计记录"),S.audit.length)+'</dl>'}
 $("openData").addEventListener("click",()=>{dataSummary();$("data-msg").textContent="";openM("m-data")});
 let DL=null;try{if(window.claude&&typeof window.claude.use==="function")window.claude.use("downloads").then(d=>{DL=d}).catch(()=>{})}catch(e){}
@@ -3803,10 +3828,10 @@ const SLIDES=[
   ()=>['dark','<div class="eyebrow">Roadmap</div><h2>'+T("Pagar hoje, Proteger a seguir, Financiar depois","Pay today, Protect next, Finance later","今天支付，接着保障，随后融资")+'</h2><div class="gs c3"><div class="box dbox"><span class="num">1</span><b>'+T("Pagar","Pay","支付")+'</b><p>'+T("Conta em USD, aporte por Pix e câmbio, repasses em USD e CNY. Foco de hoje.","USD named account, Pix funding and FX, USD and CNY payouts. Today's focus.","USD 同名账户、Pix 充值与换汇、USD 和 CNY 付款。当前重点。")+'</p></div><div class="box dbox"><span class="num">2</span><b>'+T("Proteger","Protect","保障")+'</b><p>'+T("Custódia, liberação por condições, disputas. Modelo em definição com parceiros.","Custody, release on conditions, dispute handling. Model being finalised with partners.","资金托管、按条件放款、争议处理。模式正与合作方敲定。")+'</p></div><div class="box dbox"><span class="num">3</span><b>'+T("Financiar","Finance","融资")+'</b><p>'+T("Histórico comercial, credores parceiros, crédito para importadores. Planejado.","Trade records, partner lenders, credit for importers. Planned.","贸易记录、合作放款机构、面向进口商的信贷。规划中。")+'</p></div></div>']
 ];
 function renderDeck(){const s=SLIDES[UI.slide](),el=$("slide");el.className="slide enter "+s[0];el.innerHTML=s[1];$("deckCount").textContent=(UI.slide+1)+" / "+SLIDES.length;$("deckBar").style.width=((UI.slide+1)/SLIDES.length*100)+"%";$("deckDots").innerHTML=SLIDES.map((x,i)=>'<button type="button" data-a="slide" data-i="'+i+'" aria-current="'+(i===UI.slide)+'" aria-label="'+(i+1)+'"></button>').join("");$("deckPrev").disabled=UI.slide===0;$("deckNext").disabled=UI.slide===SLIDES.length-1}
-$("openDeck").addEventListener("click",()=>{closeAll();UI.slide=0;$("deck").hidden=false;renderDeck();$("deckNext").focus()});
+$("openDeck").addEventListener("click",()=>{lastFocus=document.activeElement;closeAll();UI.slide=0;$("deck").hidden=false;syncInert();renderDeck();$("deckNext").focus()});
 $("deckPrev").addEventListener("click",()=>{if(UI.slide>0){UI.slide--;renderDeck()}});
 $("deckNext").addEventListener("click",()=>{if(UI.slide<SLIDES.length-1){UI.slide++;renderDeck()}});
-$("deckClose").addEventListener("click",closeAll);
+$("deckClose").addEventListener("click",dismiss);
 
 // ========== GUIDE (short tour) ==========
 const TOUR=[
@@ -3816,11 +3841,11 @@ const TOUR=[
   [3,["Opere o console","Run the console","操作控制台"],["Troque de operador no topo para testar permissões e a regra de duas pessoas em KYB de risco alto, limites e escrow.","Switch operator at the top to test permissions and the two-person rule on high-risk KYB, limits and escrow.","在顶部切换操作员，测试权限以及高风险 KYB、限额和托管的双人规则。"]],
   [4,["Fases 2 e 3","Phases 2 and 3","阶段二与三"],["Escrow e trade finance ainda não são o foco: veja o fluxo, a prévia da área de trabalho e o roadmap.","Escrow and trade finance are not today's focus: see the flow, the workspace preview and the roadmap.","托管和贸易融资并非当前重点：可查看流程、工作区预览和路线图。"]]
 ];
-function renderTour(){const t=TOUR[UI.tour];$("guideCount").textContent=(UI.tour+1)+" / "+TOUR.length;$("guideDots").innerHTML=TOUR.map((x,i)=>'<i class="'+(i===UI.tour?"on":"")+'"></i>').join("");$("guideTitle").textContent=TA(t[1]);$("guideText").textContent=TA(t[2]);$("guideBack").hidden=UI.tour===0;$("guideNext").textContent=UI.tour===TOUR.length-1?T("Concluir","Finish","完成"):T("Próximo","Next","下一步");UI.step=t[0];UI.mode="step";renderAll(true);$("guideLayer").hidden=false}
-$("openGuide").addEventListener("click",()=>{closeAll();UI.tips=true;store.set("nxp-tips","on");Object.keys(tipX).forEach(k=>delete tipX[k]);UI.tour=0;renderTour();$("guideCard").focus()});
-$("guideNext").addEventListener("click",()=>{if(UI.tour<TOUR.length-1){UI.tour++;renderTour()}else{$("guideLayer").hidden=true;UI.step=1;renderAll()}});
+function renderTour(){const t=TOUR[UI.tour];$("guideCount").textContent=(UI.tour+1)+" / "+TOUR.length;$("guideDots").innerHTML=TOUR.map((x,i)=>'<i class="'+(i===UI.tour?"on":"")+'"></i>').join("");$("guideTitle").textContent=TA(t[1]);$("guideText").textContent=TA(t[2]);$("guideBack").hidden=UI.tour===0;$("guideNext").textContent=UI.tour===TOUR.length-1?T("Concluir","Finish","完成"):T("Próximo","Next","下一步");UI.step=t[0];UI.mode="step";renderAll(true);$("guideLayer").hidden=false;syncInert();$("guideCard").focus()}
+$("openGuide").addEventListener("click",()=>{lastFocus=document.activeElement;closeAll();UI.tips=true;store.set("nxp-tips","on");Object.keys(tipX).forEach(k=>delete tipX[k]);UI.tour=0;renderTour()});
+$("guideNext").addEventListener("click",()=>{if(UI.tour<TOUR.length-1){UI.tour++;renderTour()}else{UI.step=1;dismiss();renderAll()}});
 $("guideBack").addEventListener("click",()=>{if(UI.tour>0){UI.tour--;renderTour()}});
-$("guideSkip").addEventListener("click",()=>{$("guideLayer").hidden=true});
+$("guideSkip").addEventListener("click",dismiss);
 
 // ========== SIDE MENU, TOP BAR, PREFERENCES, KEYBOARD ==========
 const root=document.documentElement;
@@ -3858,7 +3883,7 @@ document.querySelectorAll("[data-lang]").forEach(b=>b.addEventListener("click",(
 document.querySelectorAll(".theme-switch button").forEach(b=>b.addEventListener("click",()=>{root.dataset.theme=b.dataset.theme;store.set("nxp-theme",b.dataset.theme);renderShell()}));
 document.addEventListener("keydown",ev=>{
   const typing=/^(INPUT|TEXTAREA|SELECT)$/.test(ev.target.tagName);
-  if(ev.key==="Escape"){closeAll();if(lastFocus&&lastFocus.focus)lastFocus.focus();return}
+  if(ev.key==="Escape"){dismiss();return}
   if(!$("deck").hidden){if(ev.key==="ArrowRight")$("deckNext").click();if(ev.key==="ArrowLeft")$("deckPrev").click();return}
   if((ev.key==="Enter"||ev.key===" ")&&!typing){const el=ev.target.closest('[data-a][role="button"],tr[data-a]');if(el){ev.preventDefault();el.click();return}}
   if(typing||ev.ctrlKey||ev.metaKey||ev.altKey)return;
