@@ -2180,6 +2180,8 @@
   body{background:var(--canvas);color:var(--ink);-webkit-font-smoothing:antialiased;font-feature-settings:"ss01","cv11","tnum"}
   ::selection{background:var(--brand-yellow);color:#0B0B0B}
   :focus-visible{outline:2px solid var(--brand-orange)!important;outline-offset:2px}
+  /* The chart sits in a horizontal scroller, which clips an outline drawn outside the svg. Draw the ring inside the graphic instead. */
+  svg.ch:focus,svg.ch:focus-visible{outline:none!important;box-shadow:inset 0 0 0 2px var(--brand-orange)}
 
   /* top & side chrome: white and hairlines only */
   .topbar,html[data-theme="dark"] .topbar,html[data-theme="dark"] header.topbar{background:var(--surface);border-bottom:1px solid var(--hair);box-shadow:none}
@@ -3590,14 +3592,18 @@ function riskFunds(rc){
 // ----- tooltip layer -----
 (function(){const tt=document.createElement("div");tt.className="ttip";tt.hidden=true;document.body.appendChild(tt);
   const live=document.createElement("div");live.id="chartLive";live.className="sr-only";live.setAttribute("aria-live","polite");live.setAttribute("aria-atomic","true");document.body.appendChild(live);
-  let raf=0,pending=null;
+  let raf=0,pending=null,kbdEl=null,tipFrom="none";
+  const hostOf=el=>el&&el.closest?el.closest("svg.ch,.hb,.mx"):null;
+  const kbdLive=()=>kbdEl&&hostOf(document.activeElement)===hostOf(kbdEl);
   const place=(el,x,y)=>{tt.innerHTML=(el.getAttribute("data-tt")||"").split("|").map((l,i)=>(i?"<span>":"<b>")+esc(l)+(i?"</span>":"</b>")).join("");tt.hidden=false;const w=tt.offsetWidth,hh=tt.offsetHeight;let lx=x+14,ly=y-hh-12;if(lx+w>innerWidth-8)lx=x-w-14;if(lx<8)lx=8;if(ly<8)ly=y+16;tt.style.left=lx+"px";tt.style.top=ly+"px"};
-  const schedule=(el,x,y)=>{pending=el?{el,x,y}:null;if(raf)return;raf=requestAnimationFrame(()=>{raf=0;const p=pending;pending=null;if(!p){tt.hidden=true;return}place(p.el,p.x,p.y)})};
-  const anchor=el=>{const r=el.getBoundingClientRect();place(el,r.left+r.width/2,r.top+r.height/2)};
-  document.addEventListener("pointermove",ev=>{const el=ev.target.closest&&ev.target.closest("[data-tt]");if(el)schedule(el,ev.clientX,ev.clientY);else{pending=null;tt.hidden=true}},{passive:true});
-  document.addEventListener("pointerdown",ev=>{const el=ev.target.closest&&ev.target.closest("[data-tt]");if(el)schedule(el,ev.clientX,ev.clientY);else tt.hidden=true},{passive:true});
-  document.addEventListener("focusin",ev=>{const el=ev.target&&ev.target.hasAttribute&&ev.target.hasAttribute("data-tt")?ev.target:null;if(el)anchor(el)});
-  document.addEventListener("focusout",()=>{setTimeout(()=>{const a=document.activeElement;if(a&&a.closest&&a.closest("svg.ch,.hb,.mx,[data-tt]"))return;tt.hidden=true;document.querySelectorAll(".is-on").forEach(p=>p.classList.remove("is-on"))},0)});
+  const schedule=(el,x,y)=>{pending=el?{el,x,y}:null;if(raf)return;raf=requestAnimationFrame(()=>{raf=0;const p=pending;pending=null;if(!p){if(tipFrom!=="key")tt.hidden=true;return}place(p.el,p.x,p.y)})};
+  const reveal=el=>{const sc=el.closest&&el.closest(".chw");if(!sc)return;const er=el.getBoundingClientRect(),sr=sc.getBoundingClientRect();if(er.left<sr.left+8)sc.scrollLeft-=sr.left+8-er.left;else if(er.right>sr.right-8)sc.scrollLeft+=er.right-(sr.right-8)};
+  const anchor=el=>{reveal(el);const r=el.getBoundingClientRect();place(el,r.left+r.width/2,r.top+r.height/2)};
+  const dropKbd=keep=>{document.querySelectorAll(".is-on").forEach(p=>{if(!keep||!keep.contains(p))p.classList.remove("is-on")});if(kbdEl&&(!keep||!keep.contains(kbdEl)))kbdEl=null};
+  document.addEventListener("pointermove",ev=>{const el=ev.target.closest&&ev.target.closest("[data-tt]");if(el){tipFrom="pointer";schedule(el,ev.clientX,ev.clientY);return}pending=null;if(kbdLive()){tipFrom="key";anchor(kbdEl);return}tipFrom="none";tt.hidden=true},{passive:true});
+  document.addEventListener("pointerdown",ev=>{const el=ev.target.closest&&ev.target.closest("[data-tt]");if(el){dropKbd(null);tipFrom="pointer";schedule(el,ev.clientX,ev.clientY);return}if(tipFrom!=="key"||!kbdLive()){tipFrom="none";tt.hidden=true}},{passive:true});
+  document.addEventListener("focusin",ev=>{const el=ev.target&&ev.target.hasAttribute&&ev.target.hasAttribute("data-tt")?ev.target:null;if(el){tipFrom="pointer";anchor(el)}});
+  document.addEventListener("focusout",()=>{setTimeout(()=>{const host=hostOf(document.activeElement);dropKbd(host);if(tipFrom==="key"&&!kbdEl){tipFrom="none";tt.hidden=true;live.textContent=""}},0)});
   document.addEventListener("keydown",ev=>{
     const host=ev.target.closest&&ev.target.closest("svg.ch,.hb,.mx");
     if(!host||(ev.key!=="ArrowRight"&&ev.key!=="ArrowLeft"&&ev.key!=="Home"&&ev.key!=="End"))return;
@@ -3610,10 +3616,10 @@ function riskFunds(rc){
     else if(ev.key==="ArrowRight")i=i<0?0:Math.min(pts.length-1,i+1);
     else i=i<0?0:Math.max(0,i-1);
     for(let n=0;n<pts.length;n++)pts[n].classList.toggle("is-on",n===i);
-    const el=pts[i];anchor(el);
-    live.textContent=(el.getAttribute("data-tt")||"").replace(/\|/g,", ");
+    kbdEl=pts[i];tipFrom="key";anchor(kbdEl);
+    live.textContent=(kbdEl.getAttribute("data-tt")||"").replace(/\|/g,", ");
   });
-  addEventListener("scroll",()=>{pending=null;tt.hidden=true},{passive:true});
+  addEventListener("scroll",()=>{pending=null;if(tipFrom==="key"&&kbdLive()){anchor(kbdEl);return}tipFrom="none";tt.hidden=true},{passive:true});
 })();
 
 // ========== STEP 4: PROTECT (ESCROW), FINANCE, ROADMAP ==========
