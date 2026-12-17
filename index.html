@@ -3609,7 +3609,7 @@ function riskFunds(rc){
   document.addEventListener("pointerdown",ev=>{const el=ev.target.closest&&ev.target.closest("[data-tt]");if(el){pointerEl=el;press={x:ev.clientX,y:ev.clientY,svg:el.closest("svg.ch")};dropKbd(null);tipFrom="pointer";freshPointer=true;schedule(el,ev.clientX,ev.clientY);return}if(tipFrom!=="key"||!kbdLive()){pointerEl=null;tipFrom="none";tt.hidden=true}},{passive:true});
   document.addEventListener("pointerup",releasePress);
   document.addEventListener("pointercancel",releasePress);
-  document.documentElement.addEventListener("pointerleave",()=>{if(tipFrom!=="pointer")return;pointerEl=null;press=null;freshPointer=false;pending=null;tipFrom="none";tt.hidden=true});
+  document.documentElement.addEventListener("pointerleave",ev=>{if(ev.pointerType==="touch"||ev.pointerType==="pen"||tipFrom!=="pointer")return;pointerEl=null;press=null;freshPointer=false;pending=null;tipFrom="none";tt.hidden=true});
   document.addEventListener("focusin",ev=>{const el=ev.target&&ev.target.hasAttribute&&ev.target.hasAttribute("data-tt")?ev.target:null;if(el){tipFrom="pointer";placeAt(el)}});
   document.addEventListener("focusout",()=>{setTimeout(()=>{const host=hostOf(document.activeElement);dropKbd(host);if(tipFrom==="key"&&!kbdEl){tipFrom="none";tt.hidden=true;live.textContent=""}},0)});
   document.addEventListener("keydown",ev=>{
