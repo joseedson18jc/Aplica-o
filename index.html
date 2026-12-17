@@ -2146,7 +2146,7 @@
   .mx-c{aspect-ratio:1.5;border-radius:4px;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:2px;padding:2px}
   .mx-c.q1{background:var(--q1)}.mx-c.q2{background:var(--q2)}.mx-c.q3{background:var(--q3)}.mx-c.q4{background:var(--q4)}.mx-c.q5{background:var(--q5)}
   .mx-c i{font-style:normal;width:18px;height:18px;border-radius:50%;background:var(--surface);color:var(--ink);font:800 10.5px var(--head);display:grid;place-items:center}
-  .ttip{position:fixed;z-index:500;pointer-events:none;background:var(--surface);color:var(--ink);border:1px solid var(--hair-strong);border-radius:9px;padding:7px 10px;font-size:12px;line-height:1.45;box-shadow:0 8px 24px rgba(31,30,29,.16);max-width:280px}
+  .ttip{position:fixed;z-index:70;pointer-events:none;background:var(--surface);color:var(--ink);border:1px solid var(--hair-strong);border-radius:9px;padding:7px 10px;font-size:12px;line-height:1.45;box-shadow:0 8px 24px rgba(31,30,29,.16);max-width:280px}
   .ttip[hidden]{display:none}
   .ttip b{display:block;color:var(--navy);font-size:12px}
   .ttip span{display:block;color:var(--muted)}
@@ -3593,17 +3593,23 @@ function riskFunds(rc){
 // ----- tooltip layer -----
 (function(){const tt=document.createElement("div");tt.className="ttip";tt.hidden=true;document.body.appendChild(tt);
   const live=document.createElement("div");live.id="chartLive";live.className="sr-only";live.setAttribute("aria-live","polite");live.setAttribute("aria-atomic","true");document.body.appendChild(live);
-  let raf=0,pending=null,kbdEl=null,pointerEl=null,tipFrom="none";
+  let raf=0,pending=null,kbdEl=null,pointerEl=null,tipFrom="none",freshPointer=false,press=null;
   const hostOf=el=>el&&el.closest?el.closest("svg.ch,.hb,.mx"):null;
   const kbdLive=()=>kbdEl&&hostOf(document.activeElement)===hostOf(kbdEl);
   const place=(el,x,y)=>{tt.innerHTML=(el.getAttribute("data-tt")||"").split("|").map((l,i)=>(i?"<span>":"<b>")+esc(l)+(i?"</span>":"</b>")).join("");tt.hidden=false;const w=tt.offsetWidth,hh=tt.offsetHeight;let lx=x+14,ly=y-hh-12;if(lx+w>innerWidth-8)lx=x-w-14;if(lx<8)lx=8;if(ly<8)ly=y+16;tt.style.left=lx+"px";tt.style.top=ly+"px"};
-  const schedule=(el,x,y)=>{pending=el?{el,x,y}:null;if(raf)return;raf=requestAnimationFrame(()=>{raf=0;const p=pending;pending=null;if(p)place(p.el,p.x,p.y)})};
+  const schedule=(el,x,y)=>{pending=el?{el,x,y}:null;if(raf)return;raf=requestAnimationFrame(()=>{raf=0;const p=pending;pending=null;freshPointer=false;if(p)place(p.el,p.x,p.y)})};
   const reveal=el=>{const sc=el.closest&&el.closest(".chw");if(!sc)return;const er=el.getBoundingClientRect(),sr=sc.getBoundingClientRect();if(er.left<sr.left+8)sc.scrollLeft-=sr.left+8-er.left;else if(er.right>sr.right-8)sc.scrollLeft+=er.right-(sr.right-8)};
-  const placeAt=el=>{const sc=el.closest&&el.closest(".chw"),r=el.getBoundingClientRect();if(sc){const sr=sc.getBoundingClientRect();if(r.right<sr.left+4||r.left>sr.right-4){tt.hidden=true;return}}place(el,r.left+r.width/2,r.top+r.height/2)};
+  const inView=r=>{if(r.bottom<4||r.top>innerHeight-4||r.right<4||r.left>innerWidth-4)return false;return true};
+  const placeAt=el=>{const sc=el.closest&&el.closest(".chw"),r=el.getBoundingClientRect();if(!inView(r)){tt.hidden=true;return}if(sc){const sr=sc.getBoundingClientRect();if(r.right<sr.left+4||r.left>sr.right-4||r.bottom<sr.top+4||r.top>sr.bottom-4){tt.hidden=true;return}}place(el,r.left+r.width/2,r.top+r.height/2)};
   const anchor=el=>{reveal(el);placeAt(el)};
   const dropKbd=keep=>{document.querySelectorAll(".is-on").forEach(p=>{if(!keep||!keep.contains(p))p.classList.remove("is-on")});if(kbdEl&&(!keep||!keep.contains(kbdEl)))kbdEl=null};
-  document.addEventListener("pointermove",ev=>{const el=ev.target.closest&&ev.target.closest("[data-tt]");if(el){pointerEl=el;tipFrom="pointer";schedule(el,ev.clientX,ev.clientY);return}pending=null;if(kbdLive()){tipFrom="key";placeAt(kbdEl);return}tipFrom="none";tt.hidden=true},{passive:true});
-  document.addEventListener("pointerdown",ev=>{const el=ev.target.closest&&ev.target.closest("[data-tt]");if(el){pointerEl=el;const svg=el.closest("svg.ch");if(svg)svg.focus({preventScroll:true});dropKbd(null);tipFrom="pointer";schedule(el,ev.clientX,ev.clientY);return}if(tipFrom!=="key"||!kbdLive()){pointerEl=null;tipFrom="none";tt.hidden=true}},{passive:true});
+  const releasePress=ev=>{if(!press)return;const moved=Math.hypot(ev.clientX-press.x,ev.clientY-press.y)>10;if(moved&&press.svg&&document.activeElement===press.svg)press.svg.blur();if(ev.type==="pointerup"||ev.type==="pointercancel")press=null};
+  document.addEventListener("mousedown",ev=>{if(ev.target.closest&&ev.target.closest("svg.ch"))ev.preventDefault()});
+  document.addEventListener("pointermove",ev=>{releasePress(ev);const el=ev.target.closest&&ev.target.closest("[data-tt]");if(el){pointerEl=el;tipFrom="pointer";freshPointer=true;schedule(el,ev.clientX,ev.clientY);return}pending=null;freshPointer=false;if(kbdLive()){tipFrom="key";placeAt(kbdEl);return}pointerEl=null;tipFrom="none";tt.hidden=true},{passive:true});
+  document.addEventListener("pointerdown",ev=>{const el=ev.target.closest&&ev.target.closest("[data-tt]");if(el){pointerEl=el;press={x:ev.clientX,y:ev.clientY,svg:el.closest("svg.ch")};dropKbd(null);tipFrom="pointer";freshPointer=true;schedule(el,ev.clientX,ev.clientY);return}if(tipFrom!=="key"||!kbdLive()){pointerEl=null;tipFrom="none";tt.hidden=true}},{passive:true});
+  document.addEventListener("pointerup",releasePress);
+  document.addEventListener("pointercancel",releasePress);
+  document.documentElement.addEventListener("pointerleave",()=>{if(tipFrom!=="pointer")return;pointerEl=null;press=null;freshPointer=false;pending=null;tipFrom="none";tt.hidden=true});
   document.addEventListener("focusin",ev=>{const el=ev.target&&ev.target.hasAttribute&&ev.target.hasAttribute("data-tt")?ev.target:null;if(el){tipFrom="pointer";placeAt(el)}});
   document.addEventListener("focusout",()=>{setTimeout(()=>{const host=hostOf(document.activeElement);dropKbd(host);if(tipFrom==="key"&&!kbdEl){tipFrom="none";tt.hidden=true;live.textContent=""}},0)});
   document.addEventListener("keydown",ev=>{
@@ -3621,7 +3627,7 @@ function riskFunds(rc){
     kbdEl=pts[i];tipFrom="key";anchor(kbdEl);
     live.textContent=(kbdEl.getAttribute("data-tt")||"").replace(/\|/g,", ");
   });
-  document.addEventListener("scroll",()=>{pending=null;if(tipFrom==="key"&&kbdLive()){placeAt(kbdEl);return}if(tipFrom==="pointer"&&pointerEl&&pointerEl.isConnected){placeAt(pointerEl);return}tipFrom="none";tt.hidden=true},{passive:true,capture:true});
+  document.addEventListener("scroll",()=>{if(tipFrom==="key"&&kbdLive()){placeAt(kbdEl);return}if(freshPointer)return;pointerEl=null;if(tipFrom==="pointer")tipFrom="none";tt.hidden=true},{passive:true,capture:true});
 })();
 
 // ========== STEP 4: PROTECT (ESCROW), FINANCE, ROADMAP ==========
