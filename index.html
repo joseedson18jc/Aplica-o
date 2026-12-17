@@ -3593,17 +3593,17 @@ function riskFunds(rc){
 // ----- tooltip layer -----
 (function(){const tt=document.createElement("div");tt.className="ttip";tt.hidden=true;document.body.appendChild(tt);
   const live=document.createElement("div");live.id="chartLive";live.className="sr-only";live.setAttribute("aria-live","polite");live.setAttribute("aria-atomic","true");document.body.appendChild(live);
-  let raf=0,pending=null,kbdEl=null,tipFrom="none";
+  let raf=0,pending=null,kbdEl=null,pointerEl=null,tipFrom="none";
   const hostOf=el=>el&&el.closest?el.closest("svg.ch,.hb,.mx"):null;
   const kbdLive=()=>kbdEl&&hostOf(document.activeElement)===hostOf(kbdEl);
   const place=(el,x,y)=>{tt.innerHTML=(el.getAttribute("data-tt")||"").split("|").map((l,i)=>(i?"<span>":"<b>")+esc(l)+(i?"</span>":"</b>")).join("");tt.hidden=false;const w=tt.offsetWidth,hh=tt.offsetHeight;let lx=x+14,ly=y-hh-12;if(lx+w>innerWidth-8)lx=x-w-14;if(lx<8)lx=8;if(ly<8)ly=y+16;tt.style.left=lx+"px";tt.style.top=ly+"px"};
-  const schedule=(el,x,y)=>{pending=el?{el,x,y}:null;if(raf)return;raf=requestAnimationFrame(()=>{raf=0;const p=pending;pending=null;if(!p){if(tipFrom!=="key")tt.hidden=true;return}place(p.el,p.x,p.y)})};
+  const schedule=(el,x,y)=>{pending=el?{el,x,y}:null;if(raf)return;raf=requestAnimationFrame(()=>{raf=0;const p=pending;pending=null;if(p)place(p.el,p.x,p.y)})};
   const reveal=el=>{const sc=el.closest&&el.closest(".chw");if(!sc)return;const er=el.getBoundingClientRect(),sr=sc.getBoundingClientRect();if(er.left<sr.left+8)sc.scrollLeft-=sr.left+8-er.left;else if(er.right>sr.right-8)sc.scrollLeft+=er.right-(sr.right-8)};
   const placeAt=el=>{const sc=el.closest&&el.closest(".chw"),r=el.getBoundingClientRect();if(sc){const sr=sc.getBoundingClientRect();if(r.right<sr.left+4||r.left>sr.right-4){tt.hidden=true;return}}place(el,r.left+r.width/2,r.top+r.height/2)};
   const anchor=el=>{reveal(el);placeAt(el)};
   const dropKbd=keep=>{document.querySelectorAll(".is-on").forEach(p=>{if(!keep||!keep.contains(p))p.classList.remove("is-on")});if(kbdEl&&(!keep||!keep.contains(kbdEl)))kbdEl=null};
-  document.addEventListener("pointermove",ev=>{const el=ev.target.closest&&ev.target.closest("[data-tt]");if(el){tipFrom="pointer";schedule(el,ev.clientX,ev.clientY);return}pending=null;if(kbdLive()){tipFrom="key";placeAt(kbdEl);return}tipFrom="none";tt.hidden=true},{passive:true});
-  document.addEventListener("pointerdown",ev=>{const el=ev.target.closest&&ev.target.closest("[data-tt]");if(el){dropKbd(null);tipFrom="pointer";schedule(el,ev.clientX,ev.clientY);return}if(tipFrom!=="key"||!kbdLive()){tipFrom="none";tt.hidden=true}},{passive:true});
+  document.addEventListener("pointermove",ev=>{const el=ev.target.closest&&ev.target.closest("[data-tt]");if(el){pointerEl=el;tipFrom="pointer";schedule(el,ev.clientX,ev.clientY);return}pending=null;if(kbdLive()){tipFrom="key";placeAt(kbdEl);return}tipFrom="none";tt.hidden=true},{passive:true});
+  document.addEventListener("pointerdown",ev=>{const el=ev.target.closest&&ev.target.closest("[data-tt]");if(el){pointerEl=el;const svg=el.closest("svg.ch");if(svg)svg.focus({preventScroll:true});dropKbd(null);tipFrom="pointer";schedule(el,ev.clientX,ev.clientY);return}if(tipFrom!=="key"||!kbdLive()){pointerEl=null;tipFrom="none";tt.hidden=true}},{passive:true});
   document.addEventListener("focusin",ev=>{const el=ev.target&&ev.target.hasAttribute&&ev.target.hasAttribute("data-tt")?ev.target:null;if(el){tipFrom="pointer";placeAt(el)}});
   document.addEventListener("focusout",()=>{setTimeout(()=>{const host=hostOf(document.activeElement);dropKbd(host);if(tipFrom==="key"&&!kbdEl){tipFrom="none";tt.hidden=true;live.textContent=""}},0)});
   document.addEventListener("keydown",ev=>{
@@ -3621,7 +3621,7 @@ function riskFunds(rc){
     kbdEl=pts[i];tipFrom="key";anchor(kbdEl);
     live.textContent=(kbdEl.getAttribute("data-tt")||"").replace(/\|/g,", ");
   });
-  document.addEventListener("scroll",()=>{pending=null;if(tipFrom==="key"&&kbdLive()){placeAt(kbdEl);return}tipFrom="none";tt.hidden=true},{passive:true,capture:true});
+  document.addEventListener("scroll",()=>{pending=null;if(tipFrom==="key"&&kbdLive()){placeAt(kbdEl);return}if(tipFrom==="pointer"&&pointerEl&&pointerEl.isConnected){placeAt(pointerEl);return}tipFrom="none";tt.hidden=true},{passive:true,capture:true});
 })();
 
 // ========== STEP 4: PROTECT (ESCROW), FINANCE, ROADMAP ==========
