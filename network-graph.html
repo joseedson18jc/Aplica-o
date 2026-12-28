@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Trade payment network</title>
-<meta name="claude:search" content="An interactive force-directed network graph on a full-screen canvas. Drag nodes, zoom and pan, search to highlight matches, click a node to inspect its details and links, and reheat or freeze the physics. The sample shows fictional importers in Brazil and suppliers in China as two flat colour fields, yellow and orange, joined by payment rails and shipping. Also known as a node-link diagram or knowledge graph explorer.">
+<title>NexaPay network</title>
+<meta name="claude:search" content="Interactive force-directed network graph of NexaPay: its companies, products, markets, banking partners, customer stories and MQL profiles, joined by labelled links. Drag nodes, zoom and pan, search, switch menus, click a node for details, reheat or freeze the physics. Also known as a node-link diagram or relationship map.">
 <style>
   :root{
     color-scheme:light dark;
@@ -18,6 +18,7 @@
     --cn:light-dark(#F4713B,#6E2408);
     --dot-br:light-dark(#D99A00,#FFC414);
     --dot-cn:light-dark(#D9480F,#F4713B);
+    --pa:light-dark(#E9E7E3,#33322F);
     --hit:light-dark(#FFC414,#FFC414);
     --font:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
   }
@@ -41,7 +42,7 @@
   #graph.held{cursor:grabbing}
 
   /* Everything floats above the canvas; the wrappers let pointer events through. */
-  header{position:fixed;top:16px;left:16px;right:16px;display:flex;gap:12px;align-items:flex-start;pointer-events:none}
+  header{position:fixed;z-index:2;top:16px;left:16px;right:16px;display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start;pointer-events:none}
   header>*{pointer-events:auto}
   .name{padding:7px 16px 8px;flex:none}
   h1{font-size:18px;line-height:1.25;font-weight:700;letter-spacing:-.01em}
@@ -61,12 +62,19 @@
   #hits .none{cursor:default;background:none;color:var(--muted)}
   mark{background:var(--hit);color:#151514;border-radius:3px}
 
-  #types{display:flex;gap:7px;margin-left:auto;flex:none}
-  #types button{display:flex;align-items:center;gap:7px;height:44px;padding:0 13px 0 11px;border-radius:12px;font-size:14px;white-space:nowrap}
-  #types button:hover,.tools button:hover,#info .row:hover,#info .do button:hover{background:var(--wash)}
-  #types span{color:var(--muted);font-variant-numeric:tabular-nums}
-  #types [aria-pressed=false]{color:var(--muted);background:var(--wash);text-decoration:line-through}
-  #types [aria-pressed=false] svg{opacity:.5}
+  #meta{display:flex;gap:4px 12px;flex-wrap:wrap}
+  #meta span{display:flex;align-items:center;gap:5px;white-space:nowrap}
+  #meta i{width:11px;height:11px;border-radius:50%;background:var(--c)}
+  #views{display:flex;padding:4px;margin-left:auto;flex:none;height:52px}
+  #views button,#subs button{display:flex;align-items:center;gap:7px;border-radius:10px;font-size:14px;white-space:nowrap;flex:none}
+  #views button{height:44px;padding:0 13px;font-weight:600}
+  #views button:hover,#subs button:hover,.tools button:hover,#info .row:hover,#info .do button:hover{background:var(--wash)}
+  #views span,#subs span{color:var(--muted);font-weight:400;font-variant-numeric:tabular-nums}
+  #subs{display:flex;gap:6px;flex:1 0 100%;justify-content:flex-end;overflow-x:auto;scrollbar-width:none;margin:-4px -16px;padding:4px 16px}
+  #subs button{height:40px;padding:0 12px;background:var(--surface);box-shadow:0 0 0 1px var(--line)}
+  #subs i{flex:none;width:8px}
+  #views [aria-pressed=true],#views [aria-pressed=true]:hover,#subs [aria-pressed=true],#subs [aria-pressed=true]:hover{background:var(--ink);color:var(--ground)}
+  #views [aria-pressed=true] span,#subs [aria-pressed=true] span{color:inherit}
 
   .tools{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);display:flex;align-items:center;padding:5px;max-width:calc(100% - 24px)}
   .tools button{position:relative;height:44px;min-width:44px;padding:0 12px;display:flex;align-items:center;justify-content:center;gap:8px;border-radius:10px;font-weight:600;font-size:14px;white-space:nowrap}
@@ -85,41 +93,43 @@
   #tune button{height:44px;border-radius:9px;background:var(--wash);font-weight:600;font-size:14px}
   #tune p{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
 
-  #info{position:fixed;top:84px;right:16px;width:330px;max-height:calc(100% - 84px - 88px);display:flex;flex-direction:column;overflow:hidden}
+  #info{position:fixed;top:var(--top,84px);right:16px;width:340px;max-height:calc(100% - var(--top,84px) - 88px);display:flex;flex-direction:column;overflow:hidden}
   #info .top{display:grid;grid-template-columns:46px minmax(0,1fr) 40px;gap:12px;align-items:center;padding:16px 10px 0 18px}
   #info .pic{width:46px;height:46px;display:grid;place-items:center;border-radius:50%;background:var(--ink);color:var(--ground);font-weight:700}
-  #info .pic.br{background:#FFC414;color:#151514}
+  #info .pic.br,#info .pic.ex{background:#FFC414;color:#151514}
   #info .pic.cn{background:#F4713B;color:#151514}
   #info h2{font-size:19px;line-height:1.2;font-weight:700;letter-spacing:-.01em;overflow-wrap:anywhere}
   #info .top p{font-size:14px;color:var(--muted)}
   #info .x{width:40px;height:40px;display:grid;place-items:center;border-radius:9px;align-self:start;margin-top:-6px}
   #info .x:hover{background:var(--wash)}
   #info .about{padding:12px 18px 0}
-  #info dl{display:flex;gap:26px;padding:14px 18px 0}
+  #info .note{padding:8px 18px 0;color:var(--muted);font-size:14px}
+  #info dl{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px;padding:14px 18px 0}
   #info dt{font-size:13px;color:var(--muted)}
-  #info dd{font-size:22px;font-weight:700;line-height:1.2;letter-spacing:-.01em}
+  #info dd{font-size:16px;font-weight:700;line-height:1.25;overflow-wrap:anywhere}
+  #info .src{padding:10px 18px 14px;font-size:13px;color:var(--muted);border-top:1px solid var(--line)}
+  #info .scroll{overflow-y:auto;overscroll-behavior:contain;flex:1 1 auto}
   #info .do{display:flex;gap:8px;padding:14px 18px}
   #info .do button{flex:1;height:44px;border-radius:10px;display:flex;align-items:center;justify-content:center;gap:7px;font-weight:600;font-size:14px;box-shadow:inset 0 0 0 1px var(--line)}
   #info .do [aria-pressed=true]{background:var(--ink);color:var(--ground)}
-  #info ul{overflow-y:auto;overscroll-behavior:contain;border-top:1px solid var(--line);padding:6px 8px 8px}
+  #info ul{border-top:1px solid var(--line);padding:6px 8px 8px}
   #info .row{width:100%;display:grid;grid-template-columns:20px minmax(0,1fr) auto;gap:10px;align-items:center;text-align:left;padding:7px 10px;border-radius:9px;line-height:1.25}
   #info .row small{display:block;font-size:13px;color:var(--muted)}
   #info .row em{font-style:normal;font-size:13px;font-variant-numeric:tabular-nums}
 
-  @media(max-width:1370px){
-    header{flex-wrap:wrap;gap:10px}
+  @media(max-width:1240px){
+    header{gap:10px}
     .find{max-width:none}
-    #types .card{box-shadow:0 0 0 1px var(--line)}
-    #types{flex:1 0 100%;flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;scrollbar-width:none;margin:-4px -16px;padding:4px 16px}
-    #types button{flex:none}
-    #info{top:142px;max-height:calc(100% - 142px - 88px)}
+    #views{order:3;margin:0;flex:0 1 auto;max-width:100%;overflow-x:auto;scrollbar-width:none}
+    #subs{order:4;justify-content:flex-start}
   }
   @media(max-width:640px){
     header{top:12px;left:12px;right:12px;gap:8px}
     .name{flex:1 0 calc(100% + 24px);margin:-12px -12px -4px;padding:10px 16px 4px;border-radius:0;background:var(--ground);box-shadow:none;display:flex;flex-wrap:wrap;align-items:baseline;gap:0 10px}
-    .open .name,.open #types{display:none}
+    .open .name,.open #views,.open #subs{display:none!important}
     .find{flex:1 0 100%}
-    #types{margin:-4px -12px;padding:4px 12px}
+    #views button{padding:0 11px}
+    #subs{margin:-4px -12px;padding:4px 12px}
     .tools{bottom:12px}
     .tools button{padding:0 10px}
     .tools .txt,#zoom{display:none}
@@ -130,8 +140,7 @@
     #info .do{padding-block:10px}
     #info .about{padding-top:8px;line-height:1.35}
     #info dl{padding-top:8px}
-    #info dl div{display:flex;gap:7px;align-items:baseline}
-    #info dd{font-size:17px}
+    #info dd{font-size:15px}
   }
 </style>
 </head>
@@ -141,25 +150,26 @@
 
 <header>
   <div class="name card">
-    <h1>Trade payment network</h1>
-    <p id="meta">Sample data, fictional companies</p>
+    <h1>NexaPay network</h1>
+    <p id="meta"><span style="--c:var(--br)"><i></i>Latin America</span><span style="--c:var(--cn)"><i></i>Asia</span><span style="--c:var(--pa)"><i></i>Partners</span></p>
   </div>
   <div class="find card" role="search">
     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
-    <label class="sr" for="q">Search nodes by name, type, city or description</label>
-    <input id="q" type="search" placeholder="Search nodes" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="hits" aria-autocomplete="list">
+    <label class="sr" for="q">Search by name, sector, city, tier or description</label>
+    <input id="q" type="search" placeholder="Search companies, sectors, cities" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="hits" aria-autocomplete="list">
     <output id="count" for="q"></output>
     <button id="clear" type="button" aria-label="Clear search" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
     <ul id="hits" class="card" role="listbox" aria-label="Matching nodes" hidden></ul>
   </div>
-  <div id="types" role="group" aria-label="Show or hide node types"></div>
+  <div id="views" class="card" role="group" aria-label="Choose what to show"></div>
+  <div id="subs" role="group" aria-label="Narrow it down" hidden></div>
 </header>
 
 <aside id="info" class="card" aria-label="Node details" hidden></aside>
 
 <div id="tune" class="card" role="group" aria-label="Simulation settings" hidden>
   <label for="set">Graph
-    <select id="set"><option value="trade">Trade network sample</option><option value="load">Load test, 2,000 nodes</option></select>
+    <select id="set"><option value="trade">NexaPay network</option><option value="load">Load test, 2,000 nodes</option></select>
   </label>
   <label for="spread">Link length <input id="spread" type="range" min="0.5" max="2" step="0.05" value="1"></label>
   <label for="push">Repulsion <input id="push" type="range" min="0.2" max="3" step="0.1" value="1"></label>
@@ -182,147 +192,72 @@
 <p id="say" class="sr" role="status"></p>
 
 <!--
-  Sample graph. To use your own, replace the two lists.
-  node:  id | type | region | name | place | description       (type: a key of TYPES; region: br, cn or empty)
-  link:  from > to | label | amount in US$ million a year      (amount is optional)
+  The graph. To change it, edit the lists.
+  node:    id | type | region | name | place | description | sign | size | tags | facts | note
+           type: a key of TYPES; region: br, cn, ex, pa or empty; sign: text drawn in the node; size: 0 to 100
+           tags: words the menus filter on; facts: Label=Value;Label=Value
+  link:    from > to | label
+  source:  type | where the facts come from
 -->
 <script type="text/plain" id="nodes">
-aurora|imp|br|Aurora Eletrônicos|São Paulo|Phones, chargers and audio for retail chains.
-ipe|imp|br|Casa Ipê|Curitiba|Homeware and lamps for franchise shops.
-brinca|imp|br|Brinca Litoral|Santos|Toys for seasonal and school catalogues.
-telhado|imp|br|Telhado Solar|Fortaleza|Rooftop solar kits for small businesses.
-rodas|imp|br|Duas Rodas Sul|Porto Alegre|Motorcycle parts for repair shops.
-fiandeira|imp|br|Fiandeira Paraná|Maringá|Fabric rolls for clothing makers.
-mednorte|imp|br|MedNorte|Recife|Clinic supplies for the northeast.
-cerrado|imp|br|Irriga Cerrado|Goiânia|Pumps and drip lines for farms.
-panela|imp|br|Bela Panela|Belo Horizonte|Cookware and ceramics for kitchens.
-ilha|imp|br|Fliperama Ilha|Florianópolis|Controllers and gaming accessories.
-ferramar|imp|br|Ferramar|Joinville|Hand tools and workshop gear.
-araucaria|bank|br|Banco Araucária|Curitiba|Holds importer accounts across the south.
-mare|bank|br|Banco Maré|Recife|Holds importer accounts across the northeast.
-paineira|bank|br|Banco Paineira|São Paulo|Holds importer accounts and quotes exchange rates.
-santos|log|br|Port of Santos|Santos|Where most sample cargo comes ashore.
-itajai|log|br|Port of Itajaí|Itajaí|Entry point for goods bound for the south.
-aduana|log|br|Import clearance|Brasília|Checks each import declaration against its exchange contract.
-brightline|sup|cn|Brightline Devices|Shenzhen|Phones, headsets and chargers.
-lumo|sup|cn|Lumo Lighting|Dongguan|LED panels and lamps.
-harvest|sup|cn|Harvest Goods|Yiwu|Mixed homeware from many small workshops.
-tidewell|sup|cn|Tidewell Pumps|Ningbo|Irrigation and transfer pumps.
-silkbridge|sup|cn|Silkbridge Textiles|Hangzhou|Woven and printed fabric.
-clearmed|sup|cn|Clearmed|Suzhou|Gloves, masks and disposable supplies.
-motorix|sup|cn|Motorix Parts|Guangzhou|Brakes, chains and bearings.
-kiln|sup|cn|Kilnworks|Foshan|Ceramic tableware.
-sunfold|sup|cn|Sunfold Energy|Wuxi|Solar cells and inverters.
-playpeak|sup|cn|Playpeak Toys|Shantou|Plastic and wooden toys.
-evenforge|sup|cn|Evenforge Tools|Qingdao|Forged hand tools.
-joyloop|sup|cn|Joyloop|Shenzhen|Game controllers.
-pearl|bank|cn|Pearl Delta Bank|Guangzhou|Receives supplier payments in the south.
-yangtze|bank|cn|Yangtze Trade Bank|Shanghai|Receives supplier payments in the east.
-shenzhen|log|cn|Port of Shenzhen|Shenzhen|Loads electronics, toys and ceramics.
-ningbo|log|cn|Port of Ningbo|Ningbo|Loads textiles, pumps and solar cells.
-qingdao|log|cn|Port of Qingdao|Qingdao|Loads tools from the north.
-lotus|log|cn|Lotus Inspection|Shanghai|Checks goods before they are shipped.
-wallet|rail||Trade wallet||One balance that importers pay suppliers from.
-fxdesk|rail||Exchange desk||Turns reais into dollars or yuan.
-escrow|rail||Escrow||Holds payment until the goods pass inspection.
-screen|rail||Compliance check||Screens the payer, the supplier and the goods.
-pix|rail||Pix||Instant payments in Brazil.
-swift|rail||SWIFT||Messages for cross-border transfers.
-cips|rail||CIPS||Cross-border clearing in yuan.
-brl|fx||Brazilian real||The currency importers hold.|R$
-usd|fx||US dollar||The usual currency for supplier invoices.|$
-cny|fx||Chinese yuan||Paid straight to suppliers who prefer it.|¥
-meridian|log||Meridian Line||Container line on the Santos route.
-cruzeiro|log||Southern Cross Freight||Container line on the Itajaí route.
+nexapay|nx||NexaPay||Local collections, payouts and cross-border settlement in Latin America for Chinese and other Asian companies. NexaPay is not a bank: partner banks and payment institutions approve and keep the accounts.|N|||Merchants and sellers=200+ (Aug 2026);First paying merchants=Mar 2026
+pte|nx||NexaPay Pte. Ltd.|Singapore|Brand, regional operations, technology and intellectual property.||||Since=May 2024
+brasil|nx||NexaPay Brasil Ltda.|Brazil|Local technology and operations.||||Since=Jul 2024
+llc|nx||NexaPay Fintech LLC|United States|Signs merchants and settles their funds. Opens the BRL Wallet, which is a balance in NexaPay's books and not a bank account.||||Since=Oct 2024;Registration=FinCEN MSB
+market|prod||Marketplace collections||A local account in the merchant's own name receives marketplace sales by PIX or TED. In Brazil it needs an approved CNPJ or CPF, in Argentina a CUIT.||||Live in=Brazil, Argentina
+paylink|prod||Payment links||For trade orders and service invoices. The customer pays in local currency by QR code, with no company in Brazil needed.||||Live in=Five countries
+api|prod||Local payments API||Adds local collections to websites, apps and platforms. In Brazil it also pays out by Pix.||||Collections=Five countries;Payouts=Brazil
+settle|prod||FX and settlement||Converts approved balances and settles them across borders.
+gbr|geo|br|Brazil||The first core market: marketplace accounts, payment links, API collections and Pix payouts.|BR
+gar|geo|br|Argentina||Marketplace accounts, payment links and API collections.|AR
+gpe|geo|br|Peru||Payment links and API collections.|PE
+gco|geo|br|Colombia||Payment links and API collections.|CO
+gbo|geo|br|Bolivia||Payment links and API collections.|BO
+sellers|mql|cn|Marketplace sellers||International sellers and brands on Latin American marketplaces.
+trade|mql|cn|Direct and B2B trade||Traders who sell at fairs, on their own site or over chat, without a company in Brazil.
+apps|mql|cn|Platforms and apps||Platforms, apps and websites that charge customers in the region.
+services|mql|cn|Service providers||Logistics, warehousing, advertising and other services for companies selling into the region.
+bs2|bank|pa|Banco BS2|Brazil|Strategic investor since September 2026. Separately, it supports banking and foreign exchange infrastructure.||||Role=Investor and infrastructure;Announced=Oct 2026
+gowd|bank|pa|GOWD|Brazil|Banking-as-a-service partner for local accounts and payments, subject to approval.||||Role=BaaS partner
+hkrest|case|cn|Hong Kong Rest|Hong Kong|Runs several local stores on Mercado Livre.
+greenpower|case|cn|Hong Kong Green Power|Hong Kong|Sells charging equipment through a local Mercado Livre store. Full name: Hong Kong Green Power New Energy Technology.
+kieslect|case|cn|Kieslect||Sells watches through a local Mercado Livre store.
 </script>
 <script type="text/plain" id="links">
-aurora>brightline|buys phones|4.2
-aurora>lumo|buys LED panels|1.1
-ipe>harvest|buys homeware|1.8
-ipe>lumo|buys lamps|0.6
-brinca>playpeak|buys toys|2.3
-brinca>harvest|buys party goods|0.4
-telhado>sunfold|buys solar cells|3.6
-rodas>motorix|buys brake parts|2.7
-fiandeira>silkbridge|buys fabric|3.1
-mednorte>clearmed|buys gloves|1.5
-cerrado>tidewell|buys pumps|1.9
-panela>kiln|buys ceramics|1.2
-panela>harvest|buys cookware|0.9
-ilha>joyloop|buys controllers|1.4
-ilha>brightline|buys headsets|0.7
-ferramar>evenforge|buys hand tools|2.0
-aurora>paineira|banks with
-ipe>araucaria|banks with
-brinca>paineira|banks with
-telhado>mare|banks with
-rodas>araucaria|banks with
-fiandeira>araucaria|banks with
-mednorte>mare|banks with
-cerrado>paineira|banks with
-panela>paineira|banks with
-ilha>araucaria|banks with
-ferramar>araucaria|banks with
-aurora>santos|receives at
-brinca>santos|receives at
-panela>santos|receives at
-ipe>itajai|receives at
-ilha>itajai|receives at
-ferramar>itajai|receives at
-santos>aduana|declares to
-itajai>aduana|declares to
-aduana>fxdesk|confirms contract with
-paineira>pix|settles on
-araucaria>pix|settles on
-mare>pix|settles on
-paineira>fxdesk|quotes rates to
-pix>wallet|tops up
-wallet>fxdesk|converts at
-wallet>escrow|holds funds in
-wallet>screen|screened by
-wallet>swift|sends dollars over
-wallet>cips|sends yuan over
-pix>brl|moves
-swift>usd|moves
-cips>cny|moves
-fxdesk>brl|buys
-fxdesk>usd|trades
-fxdesk>cny|sells
-swift>yangtze|pays into
-cips>pearl|pays into
-cips>yangtze|pays into
-escrow>lotus|waits for
-brightline>pearl|paid at
-lumo>pearl|paid at
-motorix>pearl|paid at
-kiln>pearl|paid at
-playpeak>pearl|paid at
-joyloop>pearl|paid at
-harvest>yangtze|paid at
-tidewell>yangtze|paid at
-silkbridge>yangtze|paid at
-clearmed>yangtze|paid at
-sunfold>yangtze|paid at
-evenforge>yangtze|paid at
-brightline>shenzhen|ships from
-lumo>shenzhen|ships from
-kiln>shenzhen|ships from
-motorix>shenzhen|ships from
-joyloop>shenzhen|ships from
-playpeak>shenzhen|ships from
-harvest>ningbo|ships from
-tidewell>ningbo|ships from
-silkbridge>ningbo|ships from
-sunfold>ningbo|ships from
-evenforge>qingdao|ships from
-lotus>sunfold|inspects
-lotus>clearmed|inspects
-shenzhen>meridian|loads
-ningbo>meridian|loads
-ningbo>cruzeiro|loads
-qingdao>cruzeiro|loads
-meridian>santos|sails to
-cruzeiro>itajai|sails to
+nexapay>pte|brand and technology
+nexapay>brasil|local operations
+nexapay>llc|contracts and settlement
+nexapay>market|offers
+nexapay>paylink|offers
+nexapay>api|offers
+nexapay>settle|offers
+market>sellers|serves
+paylink>trade|serves
+paylink>services|serves
+api>apps|serves
+market>gbr|collects in
+market>gar|collects in
+paylink>gbr|collects in
+paylink>gar|collects in
+paylink>gpe|collects in
+paylink>gco|collects in
+paylink>gbo|collects in
+api>gbr|collects in
+api>gbr|pays out in
+api>gar|collects in
+api>gpe|collects in
+api>gco|collects in
+api>gbo|collects in
+market>settle|settles through
+bs2>nexapay|invests in
+bs2>settle|supports
+gowd>nexapay|provides BaaS to
+market>hkrest|used by
+market>greenpower|used by
+market>kieslect|used by
+</script>
+<script type="text/plain" id="sources">
+*|Source: b2b-nexapay.com, read 28 Dec 2026.
 </script>
 
 <script>
@@ -334,24 +269,42 @@ const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const fold = s => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 
 /* ---------- Node types ---------- */
+/* rank: 0 company, 1 sector or category, 2 MQL profile, 3 product, 4 NexaPay, 5 context. A menu shows companies, then whatever ranks above them. */
 const TYPES = {
-  imp:  { one: 'Importer',  many: 'Importers', shape: 'disc', solid: 1, d: 'M4 11v8h16v-8M3 10l2-5h14l2 5a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0M10 19v-4h4v4' },
-  sup:  { one: 'Supplier',  many: 'Suppliers', shape: 'disc', solid: 1, d: 'M3 20V10l6 4v-4l6 4V4h5v16zM8 17h.01M12 17h.01M16 17h.01' },
-  bank: { one: 'Bank',      many: 'Banks',     shape: 'tile', solid: 0, d: 'M4 9l8-5 8 5zM6 12v5M10 12v5M14 12v5M18 12v5M4 20h16' },
-  rail: { one: 'Payment service', many: 'Payment services', shape: 'tile', solid: 1, d: 'M4 9h15l-4-4M20 15H5l4 4' },
-  fx:   { one: 'Currency',  many: 'Currencies', shape: 'disc', solid: 0, d: 'M12 3.500a8.500 8.500 0 1 0 0 17 8.500 8.500 0 0 0 0-17zM12 7.500v9M9 10h4.500M10.500 14H15' },
-  log:  { one: 'Logistics', many: 'Logistics', shape: 'hex',  solid: 0, d: 'M4 14l2 5h12l2-5-8-2.500zM7 12.500V8h10v4.500M12 8V4' }
+  nx:   { one: 'NexaPay group',   shape: 'tile', solid: 1, rank: 4, d: 'M6 19V5l12 14V5' },
+  prod: { one: 'Product',         shape: 'tile', solid: 1, rank: 3, d: 'M4 9h15l-4-4M20 15H5l4 4' },
+  bank: { one: 'Banking partner', shape: 'tile', solid: 0, rank: 3, d: 'M4 9l8-5 8 5zM6 12v5M10 12v5M14 12v5M18 12v5M4 20h16' },
+  hub:  { one: 'Channel map',     shape: 'hex',  solid: 1, rank: 2, d: 'M12 12 5 6M12 12l7-6M12 12v8M5 6h.01M19 6h.01M12 20h.01' },
+  mql:  { one: 'MQL profile',     shape: 'hex',  solid: 1, rank: 2, d: 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 8.500a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7z' },
+  sec:  { one: 'Sector',          shape: 'tile', solid: 0, rank: 1, d: 'M5 5h5v5H5zM14 5h5v5h-5zM5 14h5v5H5zM14 14h5v5h-5z' },
+  cat:  { one: 'Partner category', shape: 'tile', solid: 0, rank: 1, d: 'M5 5h5v5H5zM14 5h5v5h-5zM5 14h5v5H5zM14 14h5v5h-5z' },
+  geo:  { one: 'Market',          shape: 'disc', solid: 0, rank: 5, d: 'M12 21c4-4.500 6-7.700 6-10.500a6 6 0 0 0-12 0C6 13.300 8 16.500 12 21zM12 10.500h.01' },
+  case: { one: 'Customer story',  shape: 'disc', solid: 1, rank: 5, d: 'M5 12.500l4.500 4.500L19 7.500' },
+  acct: { one: 'Company',   shape: 'disc', solid: 1, rank: 0, d: 'M4 11v8h16v-8M3 10l2-5h14l2 5a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0M10 19v-4h4v4' },
+  lead: { one: 'Lead',   shape: 'disc', solid: 0, rank: 0, d: 'M6 20V4h11l-2 4 2 4H6' },
+  chan: { one: 'Partner or channel', shape: 'hex', solid: 0, rank: 0, d: 'M10 14l4-4M9 9l-3 3a3.500 3.500 0 0 0 5 5l2-2M15 15l3-3a3.500 3.500 0 0 0-5-5l-2 2' }
 };
-const TKEY = Object.keys(TYPES), GLYPH = TKEY.map(t => new Path2D(TYPES[t].d));
-const REGION = { br: 'Brazil', cn: 'China' }, RKEY = ['', 'br', 'cn'];
+const TKEY = Object.keys(TYPES), GLYPH = TKEY.map(t => new Path2D(TYPES[t].d)), RANKS = TKEY.map(t => TYPES[t].rank);
+const REGION = { br: 'Latin America', cn: 'Asia', ex: 'Exporter to China', pa: 'Partners' }, RKEY = ['', 'br', 'cn', 'ex', 'pa'];
+
+/* The menus. sub: [label, tag]; null leaves a gap. Entries with nothing to show are left out. */
+const VIEWS = [
+  { id: 'all', name: 'All' },
+  { id: 'mql', name: 'MQL' },
+  { id: 'nx', name: 'NexaPay' }
+];
 const icon = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
-const money = v => 'US$ ' + v.toFixed(1) + 'M';
 
 /* ---------- Data ---------- */
+let sources = {};
 function tradeData() {
   const rows = id => $(id).textContent.trim().split('\n').map(l => l.trim()).filter(Boolean);
-  const nodes = rows('nodes').map(l => { const [id, type, region, name, place, about, sign] = l.split('|'); return { id, type, region, name, place, about, sign }; });
-  const links = rows('links').map(l => { const [ends, label, amount] = l.split('|'), [from, to] = ends.split('>'); return { from, to, label, amount: +amount || 0 }; });
+  const nodes = rows('nodes').map(l => {
+    const [id, type, region, name, place, about, sign, size, tags, facts, note] = l.split('|');
+    return { id, type, region, name, place, about, sign, size: +size || 0, tags: (tags || '').split(' ').filter(Boolean), facts: (facts || '').split(';').filter(Boolean).map(f => f.split('=')), note };
+  });
+  const links = rows('links').map(l => { const [ends, label] = l.split('|'), [from, to] = ends.split('>'); return { from, to, label }; });
+  sources = Object.fromEntries(rows('sources').map(l => l.split('|')));
   return { nodes, links };
 }
 function loadData(n = 2000) {
@@ -360,23 +313,23 @@ function loadData(n = 2000) {
   const nodes = [], links = [], ends = [[], [], []];
   for (let i = 0; i < n; i++) {
     const g = i < 3 ? i : rnd() < .16 ? 0 : rnd() < .5 ? 1 : 2, pool = ends[g];
-    const type = g === 0 ? ['rail', 'fx', 'log'][i % 3] : rnd() < .85 ? (g === 1 ? 'imp' : 'sup') : 'bank';
-    nodes.push({ id: 'n' + i, type, region: RKEY[g], name: 'Node ' + String(i + 1).padStart(4, '0'), place: '', about: 'Generated for the load test.' });
-    const join = p => { if (!p.length) return; const j = p[rnd() * p.length | 0]; if (j === i) return; links.push({ from: 'n' + i, to: 'n' + j, label: 'linked to', amount: 0 }); p.push(j); };
+    const type = g === 0 ? ['nx', 'prod', 'geo'][i % 3] : rnd() < .85 ? (g === 1 ? 'acct' : 'lead') : 'chan';
+    nodes.push({ id: 'n' + i, type, region: RKEY[g], name: 'Node ' + String(i + 1).padStart(4, '0'), place: '', about: 'Generated for the load test.', size: 0, tags: [], facts: [] });
+    const join = p => { if (!p.length) return; const j = p[rnd() * p.length | 0]; if (j === i) return; links.push({ from: 'n' + i, to: 'n' + j, label: 'linked to' }); p.push(j); };
     join(pool); if (rnd() < .25) join(pool); if (rnd() < .05) join(ends[(g + 1) % 3]);
     pool.push(i);
   }
-  for (const [a, b] of [[0, 1], [0, 2]]) links.push({ from: 'n' + a, to: 'n' + b, label: 'linked to', amount: 0 });
+  for (const [a, b] of [[0, 1], [0, 2]]) links.push({ from: 'n' + a, to: 'n' + b, label: 'linked to' });
   return { nodes, links };
 }
 
 /* ---------- Graph state: flat typed arrays, so the hot loops never touch objects ---------- */
 let N = 0, M = 0, nodes = [], links = [], big = false;
-let X, Y, VX, VY, R, Q, TY, RG, OFF, PIN, LIT, LAB, SIDE, SX, SY, HX, HY;   // per node
+let X, Y, VX, VY, R, Q, TY, RG, RK, UP, BR, MX, MY, MN, OFF, PIN, LIT, LAB, SIDE, SX, SY, HX, HY;   // per node; UP: its sector, BR: radius of a sector's island
 let S, T, LEN, STR, BIAS, BEND, ELIT, ELAB;                                 // per link
-let near = [], order = [], text = [];
+let near = [], order = [], text = [], hubs = [], seen = 0;
 let sel = -1, hover = -1, held = -1, query = '', match = null, hits = [];
-const off = new Set();
+let view = 'all', subOf = '';
 
 function load(data) {
   nodes = data.nodes; N = nodes.length; big = N > 400;
@@ -384,7 +337,7 @@ function load(data) {
   links = data.links.filter(l => at.has(l.from) && at.has(l.to) && l.from !== l.to); M = links.length;
   const f = n => new Float32Array(n), u = n => new Uint8Array(n);
   X = f(N); Y = f(N); VX = f(N); VY = f(N); R = f(N); Q = f(N); LIT = f(N).fill(1); LAB = f(N); SX = f(N); SY = f(N); HX = f(N); HY = f(N);
-  TY = u(N); RG = u(N); OFF = u(N); PIN = u(N); SIDE = u(N);
+  TY = u(N); RG = u(N); OFF = u(N); PIN = u(N); SIDE = u(N); RK = u(N); BR = f(N); MX = f(N); MY = f(N); MN = f(N); UP = new Int32Array(N).fill(-1);
   S = new Int32Array(M); T = new Int32Array(M); LEN = f(M); STR = f(M); BIAS = f(M); BEND = f(M); ELIT = f(M).fill(1); ELAB = f(M);
   near = nodes.map(() => []);
   const pairs = new Map();
@@ -395,24 +348,33 @@ function load(data) {
   for (const p of pairs.values()) if (p.length > 1) p.forEach((e, i) => BEND[e] = (i - (p.length - 1) / 2) * 44 * (S[e] < T[e] ? 1 : -1));
   nodes.forEach((n, i) => {
     const d = near[i].length;
-    TY[i] = Math.max(0, TKEY.indexOf(n.type)); RG[i] = Math.max(0, RKEY.indexOf(n.region || ''));
-    R[i] = big ? 6 + 2.2 * Math.sqrt(d) : 13 + 3.6 * Math.sqrt(d);
-    Q[i] = big ? 60 + 6 * d : 330 + 34 * d;
-    const a = i * 2.39996, r = (big ? 9 : 22) * Math.sqrt(i + .5), h = homeOf(RG[i]);
-    X[i] = h[0] + Math.cos(a) * r; Y[i] = h[1] + Math.sin(a) * r;
+    TY[i] = Math.max(0, TKEY.indexOf(n.type)); RG[i] = Math.max(0, RKEY.indexOf(n.region || '')); RK[i] = RANKS[TY[i]];
+    /* A company's size follows its score; everything else follows how much it connects */
+    R[i] = big ? 6 + 2.2 * Math.sqrt(d) : RK[i] ? (RK[i] === 5 ? 15 : 17) + 2.2 * Math.sqrt(Math.min(d, 24)) : 9 + clamp((n.size - 50) / 50, 0, 1) * 9;
+    Q[i] = big ? 60 + 6 * d : RK[i] ? 170 : 34;
   });
-  text = nodes.map(n => fold([n.name, TYPES[n.type]?.one, TYPES[n.type]?.many, n.place, REGION[n.region], n.about].filter(Boolean).join(' ')));
-  links.forEach((l, e) => {
-    const a = S[e], b = T[e], da = near[a].length, db = near[b].length, same = RG[a] === RG[b];
-    LEN[e] = big ? (same ? 26 : 130) : same ? 74 : l.amount ? 330 : 130;
-    STR[e] = (same ? 1 : l.amount ? .12 : .35) / Math.min(da, db); BIAS[e] = da / (da + db);
-  });
-  order = nodes.map((_, i) => i).sort((a, b) => near[b].length - near[a].length);
+  if (!big) for (let e = 0; e < M; e++) { const a = S[e], b = T[e]; if (!RK[b] && RK[a] === 1 && UP[b] < 0) UP[b] = a; else if (!RK[a] && RK[b] === 1 && UP[a] < 0) UP[a] = b; }
+  text = nodes.map((n, i) => fold([n.name, TYPES[n.type]?.one, UP[i] >= 0 ? nodes[UP[i]].name : '', n.place, REGION[n.region], n.about, n.note, ...n.tags, ...n.facts.flat()].filter(Boolean).join(' ')));
+  for (let e = 0; e < M; e++) {
+    const a = S[e], b = T[e], da = near[a].length, db = near[b].length, own = UP[a] === b || UP[b] === a;
+    if (big) { const same = RG[a] === RG[b]; LEN[e] = same ? 26 : 130; STR[e] = (same ? 1 : .35) / Math.min(da, db); }
+    else STR[e] = own ? .9 : RK[a] && RK[b] ? .5 / Math.sqrt(Math.min(da, db)) : .004;   // side links between companies should not bend the map
+    BIAS[e] = da / (da + db);
+  }
+  nodes.forEach(n => { n.label = n.name.length > 26 ? n.name.replace(/ [(—].*$/, '') : n.name; if (n.label.length > 38) n.label = n.label.slice(0, 34).trimEnd() + '…'; });
+  order = nodes.map((_, i) => i).sort((a, b) => main(b) - main(a) || (RK[b] > 0) - (RK[a] > 0) || near[b].length - near[a].length || nodes[b].size - nodes[a].size);
+  view = 'all'; subOf = '';
   sel = hover = held = -1; quadCap = 6 * N + 64;
   QC = new Int32Array(quadCap * 4); QM = f(quadCap); QX = f(quadCap); QY = f(quadCap);
-  applyTypes(); drawTypes(); inspect(-1); search();
+  applyView(); drawViews(); inspect(-1); search();
+  /* Start near the answer: sectors around their region's home, companies around their sector */
+  const count = [0, 0, 0, 0, 0];
+  for (const i of order) if (big || UP[i] < 0) {
+    const h = homeOf(RG[i]), c = big ? i : count[RG[i]]++, a = c * 2.39996 + RG[i], r = big ? 9 * Math.sqrt(c + .5) : 95 * Math.sqrt(c) * scale; X[i] = h[0] + Math.cos(a) * r; Y[i] = h[1] + Math.sin(a) * r;
+  }
+  if (!big) for (let i = 0; i < N; i++) if (UP[i] >= 0) { const e = near[i].find(e => S[e] === UP[i] || T[e] === UP[i]), a = i * 2.39996, r = LEN[e] + R[i] + R[UP[i]]; X[i] = X[UP[i]] + Math.cos(a) * r; Y[i] = Y[UP[i]] + Math.sin(a) * r; }
   alpha = 1; heatTo = 0; follow = home = true; goal = null;
-  const warm = calm.matches ? 300 : big ? 0 : 70;
+  const warm = calm.matches ? 300 : big ? 0 : 90;
   for (let i = 0; i < warm; i++) tick();
   const f0 = fitCam(); if (f0) Object.assign(cam, f0);
   paint(performance.now()); wake();   // hit-testing reads the painted positions, so have them before any pointer event
@@ -420,13 +382,27 @@ function load(data) {
 
 /* ---------- Physics: springs, Barnes-Hut repulsion, collision and a pull towards each region's home ---------- */
 const COOL = .0228, DRAG = .6, COLD = .004;
-let alpha = 1, heatTo = 0, frozen = false, spread = 1, push = 1, tall = false, shapeOf = 1;   // shapeOf: width / height of the free area
+let alpha = 1, heatTo = 0, frozen = false, spread = 1, push = 1, tall = false;
 let QC, QM, QX, QY, quadCap = 0, qn = 0, qx0 = 0, qy0 = 0, qs = 1;
 const stackC = new Int32Array(512), stackS = new Float32Array(512);
 
+let scale = 1, airy = 0, roomy = 1;   // airy, roomy: few nodes on screen, so give them space for their names
+const HOME = [[30, -70], [-590, 0], [500, -250], [640, 230], [170, 330]];   // by region, on a wide screen
 function homeOf(g) {
-  const d = (g === 1 ? -1 : g === 2 ? 1 : 0) * (big ? 620 : tall ? 330 * clamp(1.25 - .35 * shapeOf, .75, 1) : 400) * (.55 + .45 * spread);
-  return tall ? [0, d] : [d, 0];
+  if (big) { const d = (g === 1 ? -1 : g === 2 ? 1 : 0) * 620 * (.55 + .45 * spread); return tall ? [0, d] : [d, 0]; }
+  const h = HOME[g], k = scale * (.55 + .45 * spread); return tall ? [h[1] * k, h[0] * k] : [h[0] * k, h[1] * k];
+}
+/* Best-scoring companies sit closest to their sector. Runs again when a menu changes what is visible. */
+function rings() {
+  seen = 0; hubs = []; for (let i = 0; i < N; i++) if (!OFF[i]) { seen++; if (RK[i]) hubs.push(i); }
+  if (big) return; scale = clamp(Math.sqrt(seen / 310), .36, 1); airy = seen < 60 ? 1 : 0; roomy = seen < 45 ? 2.1 : seen < 90 ? 1.55 : 1;
+  for (const h of hubs) {
+    BR[h] = 0; if (RK[h] !== 1) continue;
+    const own = near[h].filter(e => { const o = S[e] === h ? T[e] : S[e]; return UP[o] === h && !OFF[o]; }).sort((a, b) => nodes[S[b] === h ? T[b] : S[b]].size - nodes[S[a] === h ? T[a] : S[a]].size);
+    own.forEach((e, j) => LEN[e] = (10 + 20 * Math.sqrt(j)) * roomy); BR[h] = own.length ? 40 + 20 * Math.sqrt(own.length) * roomy : 0;
+    nodes[h].sign = String(own.length || near[h].filter(e => UP[S[e]] === h || UP[T[e]] === h).length);   // a square's number: the companies it holds
+  }
+  for (let e = 0; e < M; e++) { const a = S[e], b = T[e]; if (RK[a] && RK[b]) LEN[e] = (RK[a] === 1 || RK[b] === 1 ? 30 : 70) + airy * 64 + BR[a] + BR[b]; }
 }
 function buildQuad() {
   let a = Infinity, b = Infinity, c = -Infinity, d = -Infinity;
@@ -460,14 +436,25 @@ function tick() {
     const l = Math.sqrt(dx * dx + dy * dy) || .01, f = (l - LEN[e] * spread - R[s] - R[t]) / l * alpha * STR[e], b = BIAS[e];
     dx *= f; dy *= f; VX[t] -= dx * b; VY[t] -= dy * b; VX[s] += dx * (1 - b); VY[s] += dy * (1 - b);
   }
-  const homes = [homeOf(0), homeOf(1), homeOf(2)], across = big ? .03 : .085, along = big ? .03 : .05 * (tall ? clamp(1.9 - 1.1 * shapeOf, .55, 1.5) : 1.5);
-  const kx = (tall ? along : across) * alpha, ky = (tall ? across : along) * alpha;
+  const homes = [0, 1, 2, 3, 4].map(homeOf), pull = (big ? .03 : .05) * alpha;
+  if (!big) {
+    MX.fill(0); MY.fill(0); MN.fill(0);
+    for (let i = 0; i < N; i++) { const h = UP[i]; if (h >= 0 && !OFF[i] && !OFF[h]) { MX[h] += X[i] - X[h]; MY[h] += Y[i] - Y[h]; MN[h]++; } }
+    const c = .5 * Math.min(1, alpha * 4);
+    for (let i = 0; i < N; i++) { const h = UP[i]; if (h >= 0 && MN[h] > 1) { VX[i] -= MX[h] / MN[h] * c * .5; VY[i] -= MY[h] / MN[h] * c * .5; } }
+    for (const h of hubs) if (MN[h] > 1) { VX[h] += MX[h] / MN[h] * c * .5; VY[h] += MY[h] / MN[h] * c * .5; }
+  }
+  /* Islands keep clear of each other */
+  if (!big) for (let a = 0; a < hubs.length; a++) for (let b = a + 1; b < hubs.length; b++) {
+    const i = hubs[a], j = hubs[b], dx = X[j] - X[i] || .1, dy = Y[j] - Y[i], need = Math.max(BR[i], R[i]) + Math.max(BR[j], R[j]) + (BR[i] && BR[j] ? 22 : 48 + airy * 72), d2 = dx * dx + dy * dy;
+    if (d2 < need * need) { const l = Math.sqrt(d2), p = (need - l) / l * .16 * Math.min(1, alpha * 3), w = BR[i] / (BR[i] + BR[j] + 1) || .5; VX[i] -= dx * p * (1 - w); VY[i] -= dy * p * (1 - w); VX[j] += dx * p * w; VY[j] += dy * p * w; }
+  }
   buildQuad();
-  const far = (big ? 700 : 900) ** 2, gap = big ? 3 : 15, pushA = push * alpha;
+  const far = (big ? 700 : 900) ** 2, gap = big ? 3 : 9 * (roomy * 2 - 1), pushA = push * alpha;
   for (let i = 0; i < N; i++) {
     if (OFF[i]) continue;
     const x = X[i], y = Y[i], ri = R[i] + gap, h = homes[RG[i]];
-    let vx = (h[0] - x) * kx, vy = (h[1] - y) * ky, top = 1;
+    let vx = UP[i] < 0 ? (h[0] - x) * pull : 0, vy = UP[i] < 0 ? (h[1] - y) * pull : 0, top = 1;
     stackC[0] = 0; stackS[0] = qs;
     while (top) {
       const c = stackC[--top], s = stackS[top], m = QM[c];
@@ -498,7 +485,7 @@ function warmTo(v) { if (!frozen) { alpha = Math.max(alpha, v); wake(); } }
 function reheat() {
   setFrozen(false); alpha = 1;
   /* A settled layout sits in a local minimum: a kick lets it look for a better one. */
-  const kick = big ? 26 : 46;
+  const kick = big ? 26 : 40;
   for (let i = 0; i < N; i++) { const a = Math.random() * 6.2832, v = kick * (.4 + Math.random()); VX[i] += Math.cos(a) * v; VY[i] += Math.sin(a) * v; }
   say('Simulation reheated'); wake();
 }
@@ -526,9 +513,9 @@ function fitCam(list) {
   if (list) list.forEach(see); else for (let i = 0; i < N; i++) see(i);
   if (a === Infinity) return null;
   const s = insets(); if (list) { s.l += 44; s.r += 44; s.t += 24; s.b += 34; }
-  const title = big || list ? 0 : 36, foot = tall ? title : 0, w = Math.max(80, W - s.l - s.r), h = Math.max(80, H - s.t - s.b - title - foot);
+  const w = Math.max(80, W - s.l - s.r), h = Math.max(80, H - s.t - s.b);
   const k = clamp(Math.min(w / (c - a + 2 * pad), h / (d - b + 2 * pad)), .04, 1.6);
-  return { k, x: (a + c) / 2 - (s.l + w / 2 - W / 2) / k, y: (b + d) / 2 - (s.t + title + h / 2 - H / 2) / k };
+  return { k, x: (a + c) / 2 - (s.l + w / 2 - W / 2) / k, y: (b + d) / 2 - (s.t + h / 2 - H / 2) / k };
 }
 function flyTo(g) { follow = false; goal = g; wake(); }
 function flyToNode(i) {
@@ -557,14 +544,14 @@ let C = {};
 const probe = document.body.appendChild(Object.assign(document.createElement('i'), { hidden: true }));
 function readColours() {
   const get = v => { probe.style.color = `var(--${v})`; return getComputedStyle(probe).color; };
-  C = { ground: get('ground'), ink: get('ink'), field: [get('ground'), get('br'), get('cn')], dot: [get('ink'), get('dot-br'), get('dot-cn')] };
+  C = { ground: get('ground'), ink: get('ink'), line: get('line'), field: ['ground', 'br', 'cn', 'br', 'pa'].map(get), dot: ['ink', 'dot-br', 'dot-cn', 'dot-br', 'muted'].map(get) };
   wake();
 }
 
 /* ---------- Drawing ---------- */
-const FIELD = 54, FONT = getComputedStyle(document.body).fontFamily, DIM = .13;
+const FIELD = 40, FONT = getComputedStyle(document.body).fontFamily, DIM = .13;
 let zk = 1, raf = 0, last = 0, acc = 0, cost = 0, costAt = 0, labels = true, dirtyText = '';
-const bins = Array.from({ length: 10 }, () => []), nodeBins = Array.from({ length: 15 }, () => []);
+const bins = Array.from({ length: 5 }, () => []), nodeBins = Array.from({ length: 25 }, () => []);
 const widths = new Map(); let boxes = new Float32Array(4096), bn = 0;
 
 function wake() { if (!raf) raf = requestAnimationFrame(frame); }
@@ -576,6 +563,7 @@ function wide(s, bold) {
 const free = (a, b, c, d, from = 0) => { for (let i = from; i < bn; i += 4) if (a < boxes[i + 2] && c > boxes[i] && b < boxes[i + 3] && d > boxes[i + 1]) return false; return true; };
 function take(a, b, c, d) { if (bn + 4 > boxes.length) { const n = new Float32Array(boxes.length * 2); n.set(boxes); boxes = n; } boxes[bn++] = a; boxes[bn++] = b; boxes[bn++] = c; boxes[bn++] = d; }
 
+const main = i => big ? 0 : RK[i] === 2 || nodes[i].sign === 'N' ? 2 : RK[i] === 1 ? 1 : 0;   // 2: large name, 1: always worth a name
 function shape(kind, x, y, r) {
   if (kind === 'disc') { ctx.moveTo(x + r, y); ctx.arc(x, y, r, 0, 6.2832); }
   else if (kind === 'tile') { const a = r * .9; ctx.roundRect(x - a, y - a, a * 2, a * 2, r * .42); }
@@ -641,35 +629,14 @@ function paint(now) {
     if (d) { if (Math.abs(d) < .02) LIT[i] = want; else { LIT[i] += d * ease; busy = true; } }
   }
 
-  /* Regions: wide strokes between linked and close nodes, in one opaque colour, merge into a single soft shape */
-  if (!big) for (let r = 1; r < 3; r++) {
-    const w = FIELD * k, own = []; let top = Infinity, low = -Infinity, mid = 0;
-    for (let i = 0; i < N; i++) if (RG[i] === r && !OFF[i]) { own.push(i); mid += SX[i]; if (SY[i] < top) top = SY[i]; if (SY[i] > low) low = SY[i]; }
-    if (!own.length) continue;
-    ctx.strokeStyle = C.field[r]; ctx.lineWidth = w * 2; ctx.beginPath();
-    for (const i of own) { ctx.moveTo(SX[i], SY[i]); ctx.lineTo(SX[i] + .1, SY[i]); }
-    const thinner = [];
-    for (let a = 0; a < own.length; a++) for (let b = a + 1; b < own.length; b++) {
-      const i = own[a], j = own[b], d = Math.hypot(X[i] - X[j], Y[i] - Y[j]);
-      if (d < 165) { ctx.moveTo(SX[i], SY[i]); ctx.lineTo(SX[j], SY[j]); } else if (d < 235) thinner.push(i, j, (235 - d) / 70);
-    }
+  /* Islands: wide round strokes from each sector to its companies, in one flat colour, merge into a single soft shape */
+  if (!big) for (let r = 1; r < 5; r++) {
+    const putty = []; ctx.strokeStyle = C.field[r]; ctx.lineWidth = FIELD * 2 * k; ctx.beginPath();
+    for (let i = 0; i < N; i++) if (RG[i] === r && !OFF[i]) { const h = UP[i]; ctx.moveTo(SX[i], SY[i]); h >= 0 && !OFF[h] && RG[h] === r ? ctx.lineTo(SX[h], SY[h]) : ctx.lineTo(SX[i] + .1, SY[i]); }
     ctx.stroke();
-    /* Close triples are filled too, all wound the same way so that overlaps never cancel out into holes */
-    ctx.fillStyle = C.field[r]; ctx.beginPath();
-    for (let a = 0; a < own.length; a++) for (let b = a + 1; b < own.length; b++) {
-      const i = own[a], j = own[b]; if (Math.hypot(X[i] - X[j], Y[i] - Y[j]) > 300) continue;
-      for (let c = b + 1; c < own.length; c++) {
-        const h = own[c]; if (Math.hypot(X[i] - X[h], Y[i] - Y[h]) > 300 || Math.hypot(X[j] - X[h], Y[j] - Y[h]) > 300) continue;
-        const flip = (SX[j] - SX[i]) * (SY[h] - SY[i]) < (SY[j] - SY[i]) * (SX[h] - SX[i]), u = flip ? h : j, v = flip ? j : h;
-        ctx.moveTo(SX[i], SY[i]); ctx.lineTo(SX[u], SY[u]); ctx.lineTo(SX[v], SY[v]); ctx.closePath();
-      }
-    }
-    ctx.fill();
-    /* Links stretch like putty: the further apart, the thinner */
-    for (let e = 0; e < M; e++) { const s = S[e], t = T[e]; if (RG[s] === r && RG[t] === r && !OFF[s] && !OFF[t]) thinner.push(s, t, clamp(165 / Math.hypot(X[s] - X[t], Y[s] - Y[t]), .22, 1)); }
-    for (let j = 0; j < thinner.length; j += 3) { ctx.lineWidth = w * 2 * thinner[j + 2]; ctx.beginPath(); ctx.moveTo(SX[thinner[j]], SY[thinner[j]]); ctx.lineTo(SX[thinner[j + 1]], SY[thinner[j + 1]]); ctx.stroke(); }
-    const under = tall && r === 2, z = clamp(26 * k, 18, 34);
-    regionAt[r] = [mid / own.length, under ? low + w + z * .85 : top - w - z * .75, 1];
+    /* Links between hubs stretch like putty: the further apart, the thinner */
+    for (let e = 0; e < M; e++) { const s = S[e], t = T[e]; if (RG[s] === r && RG[t] === r && RK[s] && RK[t] && !OFF[s] && !OFF[t]) putty.push(s, t); }
+    for (let j = 0; j < putty.length; j += 2) { const s = putty[j], t = putty[j + 1], gap = Math.hypot(X[s] - X[t], Y[s] - Y[t]) - BR[s] - BR[t]; ctx.lineWidth = FIELD * 2 * k * clamp(60 / Math.max(gap, 1), .2, .9); ctx.beginPath(); ctx.moveTo(SX[s], SY[s]); ctx.lineTo(SX[t], SY[t]); ctx.stroke(); }
   }
 
   /* Links, batched into a few opacity levels so 3,000 of them need only a handful of strokes */
@@ -681,11 +648,11 @@ function paint(now) {
     const want = focus < 0 && !match ? 1 : own || both ? 1 : one ? .5 : DIM, d = want - ELIT[e];
     if (d) { if (Math.abs(d) < .02) ELIT[e] = want; else { ELIT[e] += d * ease; busy = true; } }
     if ((SX[s] < 0 && SX[t] < 0) || (SX[s] > W && SX[t] > W) || (SY[s] < 0 && SY[t] < 0) || (SY[s] > H && SY[t] > H)) continue;
-    if (own || s === act || t === act) hot.push(e); else bins[Math.round(ELIT[e] * 4) + (links[e].amount ? 5 : 0)].push(e);
+    if (own || s === act || t === act) hot.push(e); else bins[Math.round(ELIT[e] * 4)].push(e);
   }
   ctx.strokeStyle = ctx.fillStyle = C.ink;
   const head = k > .4 && !big ? clamp(8 * k, 5, 10) : 0, base = big ? .28 : .5, thin = big ? clamp(k * 1.6, .5, 1.4) : clamp(1.3 * k, .8, 1.8);
-  bins.forEach((b, i) => { const l = i % 5; if (l || i === 0 || i === 5) drawLinks(b, Math.max(l / 4, .06) * base, i > 4 ? thin * 1.7 : thin, head); });
+  bins.forEach((b, l) => { drawLinks(b.filter(e => big || !RK[S[e]] || !RK[T[e]]), Math.max(l / 4, .06) * (big ? base : .22), thin * .8, 0); if (!big) drawLinks(b.filter(e => RK[S[e]] && RK[T[e]]), Math.max(l / 4, .06) * .6, thin * 1.2, head); });
   drawLinks(hot, .95, clamp(2.2 * k, 1.6, 3), clamp(10 * k, 7, 13));
 
   /* Dots run along the open node's links to show direction */
@@ -715,13 +682,13 @@ function paint(now) {
     ctx.fill();
   });
   for (const i of shown) { if ((!big || R[i] * zk + 4 >= 12) && i !== focus && i !== held) badge(i, k); }
-  if (match) rings(k);
+  if (match) halos(k);
   if (focus >= 0 && !OFF[focus]) badge(focus, k); if (held >= 0 && held !== focus) badge(held, k);
 
   if (words(k, act)) busy = true;
   return busy;
 }
-const hot = [], shown = [], regionAt = []; let linked = new Uint8Array(0);
+const hot = [], shown = []; let linked = new Uint8Array(0);
 
 function badge(i, k) {
   const ty = TYPES[TKEY[TY[i]]], x = SX[i], y = SY[i], up = i === held ? 1.12 : i === hover ? 1.06 : 1, r = Math.max(R[i] * zk, 3) * up, fill = big ? C.dot[RG[i]] : ty.solid ? C.ink : C.ground;
@@ -731,14 +698,14 @@ function badge(i, k) {
   if (i === sel) { ctx.strokeStyle = C.ink; ctx.lineWidth = clamp(3 * k, 2.5, 5); ctx.beginPath(); shape(ty.shape, x, y, r + clamp(6 * k, 5, 9)); ctx.stroke(); }
   ctx.fillStyle = fill; ctx.beginPath(); shape(ty.shape, x, y, r); ctx.fill();
   if (!ty.solid && !big) { ctx.strokeStyle = C.ink; ctx.lineWidth = clamp(2 * k, 1.4, 3); ctx.stroke(); }
-  if (r > 5.5) {
+  if (r > (RK[i] ? 5.5 : 8.5)) {
     const fg = big ? C.ground : ty.solid ? C.ground : C.ink, sign = nodes[i].sign;
-    if (sign) { ctx.fillStyle = fg; ctx.font = `700 ${r * .95}px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(sign, x, y + r * .06); }
+    if (sign) { ctx.fillStyle = fg; ctx.font = `700 ${r * (sign.length > 1 ? .9 : 1.15)}px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(sign, x, y + r * .06); }
     else { const s = r * 1.12 / 24; ctx.setTransform(dpr * s, 0, 0, dpr * s, dpr * (x - 12 * s), dpr * (y - 12 * s)); ctx.strokeStyle = fg; ctx.lineWidth = 2; ctx.stroke(GLYPH[TY[i]]); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); }
   }
   if (PIN[i]) { const a = r * .74, p = clamp(6 * k, 5, 9); ctx.fillStyle = C.ink; ctx.strokeStyle = under; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(x + a, y - a, p, 0, 6.2832); ctx.stroke(); ctx.fill(); ctx.fillStyle = C.ground; ctx.beginPath(); ctx.arc(x + a, y - a, p * .36, 0, 6.2832); ctx.fill(); }
 }
-function rings(k) {
+function halos(k) {
   ctx.globalAlpha = 1; ctx.strokeStyle = C.ink; ctx.lineWidth = clamp(3 * k, 2, 4); ctx.beginPath();
   for (const i of shown) if (match[i]) { const r = Math.max(R[i] * zk, 2) + clamp(6 * k, 4, 8); ctx.moveTo(SX[i] + r, SY[i]); ctx.arc(SX[i], SY[i], r, 0, 6.2832); }
   ctx.stroke();
@@ -747,37 +714,37 @@ function rings(k) {
 /* Text goes where there is room: open and matching nodes first, then labels already showing, then the best connected. */
 function words(k, act) {
   bn = 0; let busy = false; const size = clamp(13 * Math.sqrt(k), 13, 17), m = size / 13, step = calm.matches ? 1 : .22;
-  if (shown.length < 400) for (const i of shown) { const r = R[i] * zk * .85; take(SX[i] - r, SY[i] - r, SX[i] + r, SY[i] + r); }
+  if (shown.length < 400) for (const i of shown) if (big || !RK[i]) { const r = R[i] * zk * .85; take(SX[i] - r, SY[i] - r, SX[i] + r, SY[i] + r); }
   const discs = bn;   // boxes from here on are never covered: the nodes in use, then every label placed
+  if (!big) for (const i of shown) if (RK[i]) { const r = R[i] * zk * .9; take(SX[i] - r, SY[i] - r, SX[i] + r, SY[i] + r); }
+  const squares = bn;
   for (const i of [sel, held, hover]) if (i >= 0) { const r = R[i] * zk + (i === sel ? 5 : 0); take(SX[i] - r, SY[i] - r, SX[i] + r, SY[i] + r); }
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  if (!big) for (let r = 1; r < 3; r++) {
-    const p = regionAt[r]; if (!p || !p[2]) continue; const z = clamp(26 * k, 18, 34), name = REGION[RKEY[r]];
-    ctx.globalAlpha = 1; ctx.font = `700 ${z}px ${FONT}`; ctx.fillStyle = C.ink; ctx.fillText(name, p[0], p[1]); take(p[0] - z * 2, p[1] - z * .6, p[0] + z * 2, p[1] + z * .6); p[2] = 0;
-  }
+  const crowded = !big && seen > 110 && k < 1.05, lean = i => main(i) === 2 ? 1.22 : 1, name = i => nodes[i].label;
   const inside = (i, w) => SX[i] < 0 || SX[i] > W || 2 * w > W - 12 ? SX[i] : clamp(SX[i], w + 5, W - w - 5);
   const on = new Uint8Array(N); let room = big ? 60 : 200;
   const place = (i, must) => {
+    if (!big && !must && (main(i) || seen < 60)) must = 1;
     if (on[i] || !room || OFF[i]) return; const y = SY[i]; if (SX[i] < -80 || SX[i] > W + 80 || y < -30 || y > H + 30) return;
-    const w = wide(nodes[i].name, 1) * m / 2 + 3, x = inside(i, w), r = R[i] * zk + (i === sel ? 9 : 0) + size * .5 + 6, h = size * .62;
+    const w = wide(name(i), 1) * m * lean(i) / 2 + 3, x = inside(i, w), r = R[i] * zk + (i === sel ? 9 : 0) + size * lean(i) * .5 + 5, h = size * lean(i) * .62;
     /* must: 1 may cover discs but no other text, 2 shows whatever is there */
-    for (let pass = 0; pass <= (must ? 1 : 0); pass++) for (let n = 0; n < 2; n++) {
+    for (let pass = 0; pass <= (must ? main(i) === 2 && near[i].length > 4 ? 2 : 1 : 0); pass++) for (let n = 0; n < 2; n++) {
       const side = n ? 1 - SIDE[i] : SIDE[i], cy = side ? y - r : y + r;
-      if (free(x - w, cy - h, x + w, cy + h, pass ? discs : 0)) { SIDE[i] = side; on[i] = 1; room--; take(x - w, cy - h, x + w, cy + h); return; }
+      if (free(x - w, cy - h, x + w, cy + h, pass > 1 ? squares : pass ? discs : 0)) { SIDE[i] = side; on[i] = 1; room--; take(x - w, cy - h, x + w, cy + h); return; }
     }
     if (must === 2) { on[i] = 1; const cy = SIDE[i] ? y - r : y + r; take(x - w, cy - h, x + w, cy + h); }
   };
   if (sel >= 0) place(sel, 2); if (hover >= 0) place(hover, 2); if (held >= 0) place(held, 2);
   if (sel >= 0) for (const e of near[sel]) place(S[e] === sel ? T[e] : S[e], near[sel].length < 40);
   if (match) for (const i of order) if (match[i]) place(i, hits.length < 25);
-  const can = i => LIT[i] > .5 && (!big || R[i] * zk > 5);
+  const can = i => LIT[i] > .5 && (big ? R[i] * zk > 5 : RK[i] || !crowded);
   for (const i of order) if (LAB[i] > .5 && can(i)) place(i);
   for (const i of order) { if (!room) break; if (can(i)) place(i); }
 
   /* Link labels, turned to follow the line */
   ctx.font = `400 ${size}px ${FONT}`; ctx.lineWidth = 5;
   const ask = (e, must) => {
-    if (ELAB[e] < 0) return; const s = S[e], t = T[e]; if (OFF[s] || OFF[t] || !route(e)) return;
+    const s = S[e], t = T[e]; if (OFF[s] || OFF[t] || !route(e)) return;
     const w = wide(links[e].label) * m, span = g.len - (R[s] + R[t]) * zk;
     if (span < w + (must ? 6 : 26)) return;
     const f = R[s] * zk / g.len / 2, cx = BEND[e] ? (g.x1 + 2 * g.cx + g.x2) / 4 : (g.x1 + g.x2) / 2 + g.ux * R[s] * zk / 2, cy = BEND[e] ? (g.y1 + 2 * g.cy + g.y2) / 4 : (g.y1 + g.y2) / 2 + g.uy * R[s] * zk / 2;
@@ -797,7 +764,7 @@ function words(k, act) {
   if (act >= 0 && near[act].length < 80) for (const e of near[act]) ask(e, 1);
   if (sel >= 0 && sel !== act && near[sel].length < 80) for (const e of near[sel]) ask(e, 1);
   if (labels && (!big || k > 1.1)) { const mine = e => act >= 0 && (S[e] === act || T[e] === act) || sel >= 0 && (S[e] === sel || T[e] === sel);
-    for (let pass = 0; pass < 2; pass++) for (let e = 0; e < M; e++) if (ELIT[e] > .7 && (ELAB[e] > .3) === !pass && !mine(e)) { ask(e); if (tagged.length > 600) break; } }
+    for (let pass = 0; pass < 2; pass++) for (let e = 0; e < M; e++) if (ELIT[e] > .7 && (big || k > 1 || RK[S[e]] && RK[T[e]]) && (ELAB[e] > .3) === !pass && !mine(e)) { ask(e); if (tagged.length > 600) break; } }
   const live = new Uint8Array(M);
   for (let j = 0; j < tagged.length; j += 4) {
     const e = tagged[j], r = RG[S[e]] === RG[T[e]] && !big ? RG[S[e]] : 0; live[e] = 1;
@@ -810,12 +777,15 @@ function words(k, act) {
   for (let e = 0; e < M; e++) if (!live[e]) ELAB[e] = 0;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-  ctx.font = `600 ${size}px ${FONT}`;
+  let was = 0;
   for (let i = 0; i < N; i++) {
     const want = on[i], d = want - LAB[i]; if (d) { LAB[i] = Math.abs(d) <= step ? want : LAB[i] + Math.sign(d) * step; if (LAB[i] !== want) busy = true; }
     if (!LAB[i] || OFF[i]) continue;
-    const r = R[i] * zk + (i === sel ? 9 : 0) + size * .5 + 6, y = SY[i] + (SIDE[i] ? -r : r), x = inside(i, wide(nodes[i].name, 1) * m / 2 + 3);
-    ctx.globalAlpha = LAB[i] * Math.max(LIT[i], .3); ctx.strokeStyle = big ? C.ground : C.field[RG[i]]; ctx.strokeText(nodes[i].name, x, y); ctx.fillStyle = C.ink; ctx.fillText(nodes[i].name, x, y);
+    const f = lean(i); if (f !== was) { was = f; ctx.font = `600 ${size * f}px ${FONT}`; }
+    const r = R[i] * zk + (i === sel ? 9 : 0) + size * f * .5 + 5, y = SY[i] + (SIDE[i] ? -r : r), x = inside(i, wide(name(i), 1) * m * f / 2 + 3);
+    ctx.globalAlpha = LAB[i] * Math.max(LIT[i], .3); if (!big && (RK[i] === 1 || RK[i] === 2)) { const w = wide(name(i), 1) * m * f + 12, z = size * f * 1.36; ctx.fillStyle = C.ground; ctx.beginPath(); ctx.roundRect(x - w / 2, y - z / 2, w, z, z * .32); ctx.fill(); ctx.strokeStyle = C.line; ctx.lineWidth = 1; ctx.stroke(); ctx.lineWidth = 5; }
+    else { ctx.strokeStyle = C.ground; ctx.strokeText(name(i), x, y); }
+    ctx.fillStyle = C.ink; ctx.fillText(name(i), x, y);
   }
   return busy;
 }
@@ -840,9 +810,9 @@ function showHits(on) {
     const n = nodes[i], li = document.createElement('li'), at = p ? fold(n.name).indexOf(p) : -1, name = document.createElement('div'), sub = document.createElement('small');
     li.id = 'hit' + j; li.setAttribute('role', 'option'); li.setAttribute('aria-selected', j === pick); li.dataset.i = i; li.innerHTML = icon(TYPES[TKEY[TY[i]]].d);
     if (at >= 0) { const m = document.createElement('mark'); m.textContent = n.name.slice(at, at + p.length); name.append(n.name.slice(0, at), m, n.name.slice(at + p.length)); } else name.textContent = n.name;
-    sub.textContent = [TYPES[TKEY[TY[i]]].one, n.place].filter(Boolean).join(', '); name.append(sub); li.append(name); return li;
+    sub.textContent = [UP[i] >= 0 ? nodes[UP[i]].name : TYPES[TKEY[TY[i]]].one, n.place].filter(Boolean).join(', '); name.append(sub); li.append(name); return li;
   }));
-  if (!listed.length) { const li = document.createElement('li'); li.className = 'none'; li.textContent = `No node matches “${query}”. Try a city or a type such as bank.`; $('hits').append(li); }
+  if (!listed.length) { const li = document.createElement('li'); li.className = 'none'; const v = VIEWS.find(v => v.id === view); li.textContent = view === 'all' ? `Nothing matches “${query}”. Try a sector, a city or a company.` : `No match in ${v.name}. Press Enter to search everything.`; $('hits').append(li); }
 }
 function choose(j) {
   pick = j; [...$('hits').children].forEach((li, n) => li.setAttribute('aria-selected', n === j));
@@ -854,24 +824,49 @@ $('q').addEventListener('focus', () => { search(); });
 $('q').addEventListener('blur', () => { showHits(false); hover = -1; wake(); });
 $('q').addEventListener('keydown', ev => {
   if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') { ev.preventDefault(); if (listed.length) choose((pick + (ev.key === 'ArrowDown' ? 1 : pick < 0 ? 0 : -1) + listed.length) % listed.length); }
-  else if (ev.key === 'Enter') { if (pick >= 0) openHit(listed[pick]); else if (hits.length === 1) openHit(hits[0]); else if (hits.length) { inspect(-1); $('q').blur(); flyTo(fitCam(hits)); } }
+  else if (ev.key === 'Enter') { if (pick >= 0) openHit(listed[pick]); else if (hits.length === 1) openHit(hits[0]); else if (hits.length) { inspect(-1); $('q').blur(); flyTo(fitCam(hits)); } else if (query && view !== 'all') setView('all'); }
   else if (ev.key === 'Escape') { ev.stopPropagation(); if ($('q').value) { $('q').value = ''; search(); } else $('q').blur(); }
 });
 $('hits').addEventListener('pointerdown', ev => ev.preventDefault());
 $('hits').addEventListener('click', ev => { const li = ev.target.closest('[data-i]'); if (li) openHit(+li.dataset.i); });
 $('clear').addEventListener('click', () => { $('q').value = ''; search(); $('q').focus(); });
 
-/* ---------- Type filter ---------- */
-function applyTypes() { for (let i = 0; i < N; i++) OFF[i] = off.has(TKEY[TY[i]]) ? 1 : 0; }
-function drawTypes() {
-  const n = TKEY.map(() => 0); for (let i = 0; i < N; i++) n[TY[i]]++;
-  $('types').innerHTML = TKEY.map((t, j) => n[j] ? `<button type="button" class="card" data-t="${t}" aria-pressed="${!off.has(t)}">${icon(TYPES[t].d)}${TYPES[t].many} <span>${n[j]}</span></button>` : '').join('');
+/* ---------- Menus ---------- */
+const profiles = () => nodes.filter(n => n.type === 'mql').map(n => [n.name, n.id]);
+function applyView() {
+  const v = VIEWS.find(v => v.id === view), only = (...t) => { for (let i = 0; i < N; i++) OFF[i] = t.includes(TKEY[TY[i]]) ? 0 : 1; };
+  const other = (e, i) => S[e] === i ? T[e] : S[e];
+  /* Show what sits above the visible companies: their sectors, then profiles, products and NexaPay */
+  const climb = () => { for (let r = 1; r < 5; r++) for (let i = 0; i < N; i++) if (RK[i] === r && OFF[i] && near[i].some(e => { const o = other(e, i); return !OFF[o] && RK[o] < r; })) OFF[i] = 0; };
+  if (view === 'all') OFF.fill(0);
+  else if (view === 'nx') only('nx', 'prod', 'bank', 'geo', 'case', 'mql');
+  else if (view === 'mql' && !subOf) { only('mql', 'sec'); climb(); }
+  else {
+    OFF.fill(1);
+    if (view === 'mql') { const p = nodes.findIndex(n => n.id === subOf); OFF[p] = 0; for (const e of near[p]) { const h = other(e, p); if (RK[h] !== 1) continue; OFF[h] = 0; for (const f of near[h]) if (UP[other(f, h)] === h) OFF[other(f, h)] = 0; } }
+    else nodes.forEach((n, i) => { if (n.tags.includes(v.tag) && (!subOf || n.tags.includes(subOf))) OFF[i] = 0; });
+    climb(); if (view === 'chan') nodes.forEach((n, i) => { if (n.type === 'bank') OFF[i] = 0; });
+  }
+  rings();
 }
-$('types').addEventListener('click', ev => {
-  const b = ev.target.closest('button'); if (!b) return; const t = b.dataset.t;
-  off.has(t) ? off.delete(t) : off.add(t); b.setAttribute('aria-pressed', !off.has(t));
-  applyTypes(); if (sel >= 0 && OFF[sel]) inspect(-1); search(); warmTo(.45); wake();
-});
+function drawViews() {
+  const size = v => v.tag ? nodes.filter(n => n.tags.includes(v.tag)).length : v.id === 'mql' ? profiles().length : 0;
+  const button = (t, n, on, d) => { const b = el('button', '', t); b.type = 'button'; b.setAttribute('aria-pressed', on); b.dataset.v = d; if (n) b.append(' ', el('span', '', String(n))); return b; };
+  $('views').hidden = big;
+  $('views').replaceChildren(...VIEWS.filter(v => !v.tag || size(v)).map(v => button(v.name, size(v), v.id === view, v.id)));
+  const v = VIEWS.find(v => v.id === view), list = big ? [] : v.id === 'mql' ? profiles() : v.subs || [];
+  $('subs').replaceChildren(...list.flatMap(s => { if (!s) return [el('i')]; const n = v.tag ? nodes.filter(n => n.tags.includes(v.tag) && n.tags.includes(s[1])).length : 0; return v.tag && !n ? [] : [button(s[0], n, s[1] === subOf, s[1])]; }));
+  $('subs').hidden = !list.length; topOf();
+}
+/* The details panel starts below the menus, however many rows they take */
+function topOf() { document.body.style.setProperty('--top', Math.round(document.querySelector('header').getBoundingClientRect().bottom + 14) + 'px'); }
+function setView(v, s = '') {
+  view = v; subOf = s; applyView(); drawViews(); if (sel >= 0 && OFF[sel]) inspect(-1); search();
+  follow = home = true; goal = null; if (frozen) setFrozen(false); warmTo(.7); wake();
+  say(`${seen} nodes shown`);
+}
+$('views').addEventListener('click', ev => { const b = ev.target.closest('button'); if (b) setView(b.dataset.v); });
+$('subs').addEventListener('click', ev => { const b = ev.target.closest('button'); if (b) { setView(view, b.dataset.v === subOf ? '' : b.dataset.v); $('subs').querySelector('[aria-pressed=true]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } });
 
 /* ---------- Inspector ---------- */
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; };
@@ -882,27 +877,30 @@ function inspect(i) {
   for (const e of near[i]) linked[S[e]] = linked[T[e]] = 1;
   const n = nodes[i], ty = TYPES[TKEY[TY[i]]], top = el('div', 'top'), pic = el('div', 'pic ' + RKEY[RG[i]]), head = el('div'), x = el('button', 'x');
   if (n.sign) pic.textContent = n.sign; else pic.innerHTML = icon(ty.d);
-  head.append(el('h2', '', n.name), el('p', '', [ty.one, n.place].filter(Boolean).join(', ')));
+  head.append(el('h2', '', n.name), el('p', '', [ty.one, UP[i] >= 0 && !RK[i] ? nodes[UP[i]].name : '', n.place].filter(Boolean).join(' · ')));
   x.type = 'button'; x.setAttribute('aria-label', 'Close details'); x.innerHTML = icon('m6 6 12 12M18 6 6 18'); x.onclick = () => { inspect(-1); cv.focus({ preventScroll: true }); };
   top.append(pic, head, x);
-  const facts = el('dl'), fact = (a, b) => { const d = el('div'); d.append(el('dt', '', a), el('dd', '', b)); facts.append(d); };
-  const total = near[i].reduce((s, e) => s + links[e].amount, 0);
-  if (total) fact(TKEY[TY[i]] === 'sup' ? 'Sells a year' : 'Buys a year', money(total));
-  fact('Links', String(near[i].length));
+  const facts = el('dl'); for (const [a, b] of n.facts) { const d = el('div'); if (b.length > 24) d.style.gridColumn = '1 / -1'; d.append(el('dt', '', a), el('dd', '', b)); facts.append(d); }
   const act = el('div', 'do'), pin = el('button'), mid = el('button');
   pin.type = mid.type = 'button'; pin.id = 'pin'; pin.onclick = () => setPin(i, !PIN[i]); mid.innerHTML = icon('M12 3v4M12 17v4M3 12h4M17 12h4M12 12h.01') + 'Center'; mid.onclick = () => flyToNode(i);
   act.append(pin, mid);
   const list = el('ul'); list.setAttribute('aria-label', 'Linked nodes');
-  [...near[i]].sort((a, b) => links[b].amount - links[a].amount || (S[a] === i ? 0 : 1) - (S[b] === i ? 0 : 1)).forEach(e => {
+  const far = e => S[e] === i ? T[e] : S[e];
+  [...near[i]].filter(e => !OFF[far(e)]).sort((a, b) => (RK[far(b)] > 0) - (RK[far(a)] > 0) || nodes[far(b)].size - nodes[far(a)].size || (S[a] === i ? 0 : 1) - (S[b] === i ? 0 : 1)).forEach(e => {
     const outward = S[e] === i, o = outward ? T[e] : S[e], li = el('li'), b = el('button', 'row'), t = el('div');
     b.type = 'button'; b.innerHTML = icon(outward ? 'M5 12h14M13 6l6 6-6 6' : 'M19 12H5M11 6l-6 6 6 6');
     t.append(el('small', '', outward ? links[e].label : nodes[o].name + ' ' + links[e].label), document.createTextNode(outward ? nodes[o].name : 'this node'));
-    if (!outward) t.replaceChildren(document.createTextNode(nodes[o].name), el('small', '', links[e].label + ' ' + n.name));
-    b.append(t); if (links[e].amount) b.append(el('em', '', money(links[e].amount)));
+    if (!outward) t.replaceChildren(document.createTextNode(nodes[o].name), el('small', '', links[e].label + (UP[o] === i || UP[i] === o ? '' : ' ' + n.name)));
+    b.append(t); if (nodes[o].size && nodes[o].sign) b.append(el('em', '', nodes[o].sign));
     b.onclick = () => { inspect(o); flyToNode(o); }; b.onpointerenter = () => { hover = o; wake(); }; b.onpointerleave = () => { hover = -1; wake(); };
     li.append(b); list.append(li);
   });
-  box.replaceChildren(top, el('p', 'about', n.about || ''), facts, act, list); box.hidden = false; list.scrollTop = 0;
+  const body = el('div', 'scroll'), src = sources[n.type] || sources['*'];
+  if (n.about) body.append(el('p', 'about', n.about));
+  if (n.note) { const p = el('p', 'note', n.note); p.lang = 'pt-BR'; body.append(p); }
+  if (n.facts.length) body.append(facts);
+  body.append(act, list); if (src && !big) body.append(el('p', 'src', src));
+  box.replaceChildren(top, body); box.hidden = false; topOf();
   pinText(i); say(`${n.name}, ${ty.one}, ${near[i].length} links`); wake();
 }
 function pinText(i) { const b = $('pin'); if (!b || sel !== i) return; b.setAttribute('aria-pressed', !!PIN[i]); b.innerHTML = icon('M9 4h6l-1 6 3 3H7l3-3zM12 13v7') + (PIN[i] ? 'Pinned' : 'Pin in place'); }
@@ -969,7 +967,7 @@ $('more').onclick = () => { const on = $('tune').hidden; $('tune').hidden = !on;
 $('spread').oninput = ev => { spread = +ev.target.value; setFrozen(false); warmTo(.5); };
 $('push').oninput = ev => { push = +ev.target.value; setFrozen(false); warmTo(.5); };
 $('unpin').onclick = () => { PIN.fill(0); if (sel >= 0) pinText(sel); warmTo(.4); wake(); };
-$('set').onchange = ev => { $('q').value = ''; off.clear(); setFrozen(false); load(ev.target.value === 'load' ? loadData() : tradeData()); $('meta').textContent = big ? 'Generated load test' : 'Sample data, fictional companies'; };
+$('set').onchange = ev => { $('q').value = ''; setFrozen(false); load(ev.target.value === 'load' ? loadData() : tradeData()); };
 document.addEventListener('keydown', ev => {
   if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
   const t = ev.target, key = ev.key;
@@ -989,8 +987,7 @@ document.addEventListener('keydown', ev => {
 function resize() {
   const w = cv.clientWidth || innerWidth, h = cv.clientHeight || innerHeight, d = Math.min(devicePixelRatio || 1, 2);
   if (w === W && h === H && d === dpr) return;
-  W = w; H = h; dpr = d; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
-  const i0 = insets(); shapeOf = Math.max(80, W - 32) / Math.max(80, H - i0.t - 154);
+  W = w; H = h; dpr = d; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); topOf();
   const t = W / H < .95; if (t !== tall) { tall = t; if (N) { for (let i = 0; i < N; i++) { const x = X[i]; X[i] = Y[i]; Y[i] = x; } PIN.fill(0); follow = true; warmTo(.6); } }
   /* Paint now: resizing clears the canvas, and waiting a frame would flash. */
   if (N) { cancelAnimationFrame(raf); raf = 0; paint(performance.now()); wake(); }
