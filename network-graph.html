@@ -1,0 +1,1004 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trade payment network</title>
+<meta name="claude:search" content="An interactive force-directed network graph on a full-screen canvas. Drag nodes, zoom and pan, search to highlight matches, click a node to inspect its details and links, and reheat or freeze the physics. The sample shows fictional importers in Brazil and suppliers in China as two flat colour fields, yellow and orange, joined by payment rails and shipping. Also known as a node-link diagram or knowledge graph explorer.">
+<style>
+  :root{
+    color-scheme:light dark;
+    --ground:light-dark(#FFFFFF,#151514);
+    --surface:light-dark(#FFFFFF,#1F1F1E);
+    --ink:light-dark(#151514,#F3F2F1);
+    --muted:light-dark(#5C5A57,#BFBDBA);
+    --line:light-dark(#D9D8D6,#3B3A37);
+    --wash:light-dark(#F3F2F1,#2E2D2B);
+    --br:light-dark(#FFC414,#7D6000);
+    --cn:light-dark(#F4713B,#6E2408);
+    --dot-br:light-dark(#D99A00,#FFC414);
+    --dot-cn:light-dark(#D9480F,#F4713B);
+    --hit:light-dark(#FFC414,#FFC414);
+    --font:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  }
+  :root[data-theme=light]{color-scheme:light}
+  :root[data-theme=dark]{color-scheme:dark}
+  *{box-sizing:border-box;min-width:0}
+  html,body{height:100%}
+  body{margin:0;overflow:hidden;background:var(--ground);color:var(--ink);font:15px/1.45 var(--font);-webkit-font-smoothing:antialiased}
+  [hidden]{display:none!important}
+  h1,h2,p,ul,dl,dd{margin:0;padding:0}
+  ul{list-style:none}
+  button,input,select{font:inherit;color:inherit}
+  button{border:0;background:none;cursor:pointer}
+  svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+  :focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .card{background:var(--surface);border-radius:14px;box-shadow:0 0 0 1px var(--line),0 8px 24px rgb(0 0 0/.09)}
+
+  #graph{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab;outline-offset:-4px;user-select:none;-webkit-user-select:none}
+  #graph.over{cursor:pointer}
+  #graph.held{cursor:grabbing}
+
+  /* Everything floats above the canvas; the wrappers let pointer events through. */
+  header{position:fixed;top:16px;left:16px;right:16px;display:flex;gap:12px;align-items:flex-start;pointer-events:none}
+  header>*{pointer-events:auto}
+  .name{padding:7px 16px 8px;flex:none}
+  h1{font-size:18px;line-height:1.25;font-weight:700;letter-spacing:-.01em}
+  .name p{font-size:13px;line-height:1.3;color:var(--muted)}
+
+  .find{position:relative;flex:1 1 200px;max-width:340px;display:flex;align-items:center;height:52px;padding:0 6px 0 16px;gap:10px}
+  .find:focus-within{box-shadow:0 0 0 2px var(--ink),0 8px 24px rgb(0 0 0/.09)}
+  .find input{flex:1;height:100%;border:0;background:none;outline:0;font-size:16px;appearance:none}
+  .find input::placeholder{color:var(--muted);opacity:1}
+  .find input::-webkit-search-cancel-button{display:none}
+  #count{font-size:13px;color:var(--muted);white-space:nowrap}
+  #clear{width:40px;height:40px;display:grid;place-items:center;border-radius:9px}
+  #hits{position:absolute;z-index:3;top:calc(100% + 8px);left:0;right:0;max-height:min(330px,46vh);overflow-y:auto;overscroll-behavior:contain;padding:6px}
+  #hits li{display:flex;align-items:center;gap:11px;padding:8px 10px;border-radius:9px;cursor:pointer;line-height:1.25}
+  #hits li[aria-selected=true],#hits li:hover{background:var(--wash)}
+  #hits small{display:block;font-size:13px;color:var(--muted)}
+  #hits .none{cursor:default;background:none;color:var(--muted)}
+  mark{background:var(--hit);color:#151514;border-radius:3px}
+
+  #types{display:flex;gap:7px;margin-left:auto;flex:none}
+  #types button{display:flex;align-items:center;gap:7px;height:44px;padding:0 13px 0 11px;border-radius:12px;font-size:14px;white-space:nowrap}
+  #types button:hover,.tools button:hover,#info .row:hover,#info .do button:hover{background:var(--wash)}
+  #types span{color:var(--muted);font-variant-numeric:tabular-nums}
+  #types [aria-pressed=false]{color:var(--muted);background:var(--wash);text-decoration:line-through}
+  #types [aria-pressed=false] svg{opacity:.5}
+
+  .tools{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);display:flex;align-items:center;padding:5px;max-width:calc(100% - 24px)}
+  .tools button{position:relative;height:44px;min-width:44px;padding:0 12px;display:flex;align-items:center;justify-content:center;gap:8px;border-radius:10px;font-weight:600;font-size:14px;white-space:nowrap}
+  .tools i{width:1px;height:24px;margin:0 5px;background:var(--line)}
+  #freeze[aria-pressed=true]{background:var(--ink);color:var(--ground)}
+  #tags[aria-pressed=true],#more[aria-expanded=true]{background:var(--wash)}
+  #tags[aria-pressed=false]{color:var(--muted);text-decoration:line-through}
+  #zoom{width:52px;text-align:center;font-size:13px;font-variant-numeric:tabular-nums;color:var(--muted)}
+  #heat{position:absolute;left:12px;right:12px;bottom:4px;height:3px;border-radius:2px;background:var(--line);overflow:hidden}
+  #heat b{display:block;height:100%;background:#F4713B;transform-origin:0 50%;transform:scaleX(0)}
+
+  #tune{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);width:min(330px,calc(100% - 32px));padding:16px 18px 14px;display:grid;gap:14px}
+  #tune label{display:grid;gap:5px;font-weight:600;font-size:14px}
+  #tune select{height:44px;padding:0 10px;border-radius:9px;border:1px solid var(--line);background:var(--surface);font-size:16px;font-weight:400}
+  #tune input{width:100%;height:28px;margin:0;accent-color:var(--ink)}
+  #tune button{height:44px;border-radius:9px;background:var(--wash);font-weight:600;font-size:14px}
+  #tune p{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+
+  #info{position:fixed;top:84px;right:16px;width:330px;max-height:calc(100% - 84px - 88px);display:flex;flex-direction:column;overflow:hidden}
+  #info .top{display:grid;grid-template-columns:46px minmax(0,1fr) 40px;gap:12px;align-items:center;padding:16px 10px 0 18px}
+  #info .pic{width:46px;height:46px;display:grid;place-items:center;border-radius:50%;background:var(--ink);color:var(--ground);font-weight:700}
+  #info .pic.br{background:#FFC414;color:#151514}
+  #info .pic.cn{background:#F4713B;color:#151514}
+  #info h2{font-size:19px;line-height:1.2;font-weight:700;letter-spacing:-.01em;overflow-wrap:anywhere}
+  #info .top p{font-size:14px;color:var(--muted)}
+  #info .x{width:40px;height:40px;display:grid;place-items:center;border-radius:9px;align-self:start;margin-top:-6px}
+  #info .x:hover{background:var(--wash)}
+  #info .about{padding:12px 18px 0}
+  #info dl{display:flex;gap:26px;padding:14px 18px 0}
+  #info dt{font-size:13px;color:var(--muted)}
+  #info dd{font-size:22px;font-weight:700;line-height:1.2;letter-spacing:-.01em}
+  #info .do{display:flex;gap:8px;padding:14px 18px}
+  #info .do button{flex:1;height:44px;border-radius:10px;display:flex;align-items:center;justify-content:center;gap:7px;font-weight:600;font-size:14px;box-shadow:inset 0 0 0 1px var(--line)}
+  #info .do [aria-pressed=true]{background:var(--ink);color:var(--ground)}
+  #info ul{overflow-y:auto;overscroll-behavior:contain;border-top:1px solid var(--line);padding:6px 8px 8px}
+  #info .row{width:100%;display:grid;grid-template-columns:20px minmax(0,1fr) auto;gap:10px;align-items:center;text-align:left;padding:7px 10px;border-radius:9px;line-height:1.25}
+  #info .row small{display:block;font-size:13px;color:var(--muted)}
+  #info .row em{font-style:normal;font-size:13px;font-variant-numeric:tabular-nums}
+
+  @media(max-width:1370px){
+    header{flex-wrap:wrap;gap:10px}
+    .find{max-width:none}
+    #types .card{box-shadow:0 0 0 1px var(--line)}
+    #types{flex:1 0 100%;flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;scrollbar-width:none;margin:-4px -16px;padding:4px 16px}
+    #types button{flex:none}
+    #info{top:142px;max-height:calc(100% - 142px - 88px)}
+  }
+  @media(max-width:640px){
+    header{top:12px;left:12px;right:12px;gap:8px}
+    .name{flex:1 0 calc(100% + 24px);margin:-12px -12px -4px;padding:10px 16px 4px;border-radius:0;background:var(--ground);box-shadow:none;display:flex;flex-wrap:wrap;align-items:baseline;gap:0 10px}
+    .open .name,.open #types{display:none}
+    .find{flex:1 0 100%}
+    #types{margin:-4px -12px;padding:4px 12px}
+    .tools{bottom:12px}
+    .tools button{padding:0 10px}
+    .tools .txt,#zoom{display:none}
+    .tools i{margin:0 3px}
+    #tune{bottom:78px}
+    #info{top:auto;left:12px;right:12px;bottom:76px;width:auto;max-height:42%}
+    #info .top{padding-top:12px}
+    #info .do{padding-block:10px}
+    #info .about{padding-top:8px;line-height:1.35}
+    #info dl{padding-top:8px}
+    #info dl div{display:flex;gap:7px;align-items:baseline}
+    #info dd{font-size:17px}
+  }
+</style>
+</head>
+<body>
+
+<canvas id="graph" tabindex="0" role="application" aria-label="Network graph. Drag to pan, scroll to zoom, arrow keys to pan. Press slash to search and open any node from the list."></canvas>
+
+<header>
+  <div class="name card">
+    <h1>Trade payment network</h1>
+    <p id="meta">Sample data, fictional companies</p>
+  </div>
+  <div class="find card" role="search">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
+    <label class="sr" for="q">Search nodes by name, type, city or description</label>
+    <input id="q" type="search" placeholder="Search nodes" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="hits" aria-autocomplete="list">
+    <output id="count" for="q"></output>
+    <button id="clear" type="button" aria-label="Clear search" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+    <ul id="hits" class="card" role="listbox" aria-label="Matching nodes" hidden></ul>
+  </div>
+  <div id="types" role="group" aria-label="Show or hide node types"></div>
+</header>
+
+<aside id="info" class="card" aria-label="Node details" hidden></aside>
+
+<div id="tune" class="card" role="group" aria-label="Simulation settings" hidden>
+  <label for="set">Graph
+    <select id="set"><option value="trade">Trade network sample</option><option value="load">Load test, 2,000 nodes</option></select>
+  </label>
+  <label for="spread">Link length <input id="spread" type="range" min="0.5" max="2" step="0.05" value="1"></label>
+  <label for="push">Repulsion <input id="push" type="range" min="0.2" max="3" step="0.1" value="1"></label>
+  <button id="unpin" type="button">Unpin all nodes</button>
+  <p id="cost">&nbsp;</p>
+</div>
+
+<div class="tools card" role="toolbar" aria-label="Simulation and view">
+  <button id="reheat" type="button" title="Reheat (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21c-3.9 0-6.5-2.600-6.500-6.200 0-3 2-4.800 3.200-6.600C9.700 6.700 10 5 9.800 3c3 1.200 4.700 3.500 4.900 6.300.9-.4 1.500-1.200 1.700-2.200 1.400 1.800 2.100 4.200 2.100 6.700 0 4.400-2.600 7.200-6.500 7.200z"/></svg><span class="txt">Reheat</span><span class="sr">the simulation</span><span id="heat" aria-hidden="true"><b></b></span></button>
+  <button id="freeze" type="button" aria-pressed="false" title="Freeze or resume (Space)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M4.200 7.500l15.600 9M19.800 7.500l-15.600 9M9.500 4.500 12 7l2.500-2.500M9.500 19.500 12 17l2.500 2.500"/></svg><span class="txt">Freeze</span><span class="sr">the simulation</span></button>
+  <i></i>
+  <button id="out" type="button" aria-label="Zoom out" title="Zoom out (-)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+  <span id="zoom" aria-hidden="true">100%</span>
+  <button id="in" type="button" aria-label="Zoom in" title="Zoom in (+)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg></button>
+  <button id="fit" type="button" aria-label="Fit the graph to the screen" title="Fit to screen (F)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+  <i></i>
+  <button id="tags" type="button" aria-pressed="true" title="Edge labels (L)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h7.500L20 13.500 13.500 20 4 11.500zM8.500 9h.01"/></svg><span class="txt">Edge labels</span><span class="sr">on or off</span></button>
+  <button id="more" type="button" aria-expanded="false" aria-controls="tune" aria-label="Simulation settings" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.500"/><circle cx="8" cy="17" r="2.500"/></svg></button>
+</div>
+<p id="say" class="sr" role="status"></p>
+
+<!--
+  Sample graph. To use your own, replace the two lists.
+  node:  id | type | region | name | place | description       (type: a key of TYPES; region: br, cn or empty)
+  link:  from > to | label | amount in US$ million a year      (amount is optional)
+-->
+<script type="text/plain" id="nodes">
+aurora|imp|br|Aurora Eletrônicos|São Paulo|Phones, chargers and audio for retail chains.
+ipe|imp|br|Casa Ipê|Curitiba|Homeware and lamps for franchise shops.
+brinca|imp|br|Brinca Litoral|Santos|Toys for seasonal and school catalogues.
+telhado|imp|br|Telhado Solar|Fortaleza|Rooftop solar kits for small businesses.
+rodas|imp|br|Duas Rodas Sul|Porto Alegre|Motorcycle parts for repair shops.
+fiandeira|imp|br|Fiandeira Paraná|Maringá|Fabric rolls for clothing makers.
+mednorte|imp|br|MedNorte|Recife|Clinic supplies for the northeast.
+cerrado|imp|br|Irriga Cerrado|Goiânia|Pumps and drip lines for farms.
+panela|imp|br|Bela Panela|Belo Horizonte|Cookware and ceramics for kitchens.
+ilha|imp|br|Fliperama Ilha|Florianópolis|Controllers and gaming accessories.
+ferramar|imp|br|Ferramar|Joinville|Hand tools and workshop gear.
+araucaria|bank|br|Banco Araucária|Curitiba|Holds importer accounts across the south.
+mare|bank|br|Banco Maré|Recife|Holds importer accounts across the northeast.
+paineira|bank|br|Banco Paineira|São Paulo|Holds importer accounts and quotes exchange rates.
+santos|log|br|Port of Santos|Santos|Where most sample cargo comes ashore.
+itajai|log|br|Port of Itajaí|Itajaí|Entry point for goods bound for the south.
+aduana|log|br|Import clearance|Brasília|Checks each import declaration against its exchange contract.
+brightline|sup|cn|Brightline Devices|Shenzhen|Phones, headsets and chargers.
+lumo|sup|cn|Lumo Lighting|Dongguan|LED panels and lamps.
+harvest|sup|cn|Harvest Goods|Yiwu|Mixed homeware from many small workshops.
+tidewell|sup|cn|Tidewell Pumps|Ningbo|Irrigation and transfer pumps.
+silkbridge|sup|cn|Silkbridge Textiles|Hangzhou|Woven and printed fabric.
+clearmed|sup|cn|Clearmed|Suzhou|Gloves, masks and disposable supplies.
+motorix|sup|cn|Motorix Parts|Guangzhou|Brakes, chains and bearings.
+kiln|sup|cn|Kilnworks|Foshan|Ceramic tableware.
+sunfold|sup|cn|Sunfold Energy|Wuxi|Solar cells and inverters.
+playpeak|sup|cn|Playpeak Toys|Shantou|Plastic and wooden toys.
+evenforge|sup|cn|Evenforge Tools|Qingdao|Forged hand tools.
+joyloop|sup|cn|Joyloop|Shenzhen|Game controllers.
+pearl|bank|cn|Pearl Delta Bank|Guangzhou|Receives supplier payments in the south.
+yangtze|bank|cn|Yangtze Trade Bank|Shanghai|Receives supplier payments in the east.
+shenzhen|log|cn|Port of Shenzhen|Shenzhen|Loads electronics, toys and ceramics.
+ningbo|log|cn|Port of Ningbo|Ningbo|Loads textiles, pumps and solar cells.
+qingdao|log|cn|Port of Qingdao|Qingdao|Loads tools from the north.
+lotus|log|cn|Lotus Inspection|Shanghai|Checks goods before they are shipped.
+wallet|rail||Trade wallet||One balance that importers pay suppliers from.
+fxdesk|rail||Exchange desk||Turns reais into dollars or yuan.
+escrow|rail||Escrow||Holds payment until the goods pass inspection.
+screen|rail||Compliance check||Screens the payer, the supplier and the goods.
+pix|rail||Pix||Instant payments in Brazil.
+swift|rail||SWIFT||Messages for cross-border transfers.
+cips|rail||CIPS||Cross-border clearing in yuan.
+brl|fx||Brazilian real||The currency importers hold.|R$
+usd|fx||US dollar||The usual currency for supplier invoices.|$
+cny|fx||Chinese yuan||Paid straight to suppliers who prefer it.|¥
+meridian|log||Meridian Line||Container line on the Santos route.
+cruzeiro|log||Southern Cross Freight||Container line on the Itajaí route.
+</script>
+<script type="text/plain" id="links">
+aurora>brightline|buys phones|4.2
+aurora>lumo|buys LED panels|1.1
+ipe>harvest|buys homeware|1.8
+ipe>lumo|buys lamps|0.6
+brinca>playpeak|buys toys|2.3
+brinca>harvest|buys party goods|0.4
+telhado>sunfold|buys solar cells|3.6
+rodas>motorix|buys brake parts|2.7
+fiandeira>silkbridge|buys fabric|3.1
+mednorte>clearmed|buys gloves|1.5
+cerrado>tidewell|buys pumps|1.9
+panela>kiln|buys ceramics|1.2
+panela>harvest|buys cookware|0.9
+ilha>joyloop|buys controllers|1.4
+ilha>brightline|buys headsets|0.7
+ferramar>evenforge|buys hand tools|2.0
+aurora>paineira|banks with
+ipe>araucaria|banks with
+brinca>paineira|banks with
+telhado>mare|banks with
+rodas>araucaria|banks with
+fiandeira>araucaria|banks with
+mednorte>mare|banks with
+cerrado>paineira|banks with
+panela>paineira|banks with
+ilha>araucaria|banks with
+ferramar>araucaria|banks with
+aurora>santos|receives at
+brinca>santos|receives at
+panela>santos|receives at
+ipe>itajai|receives at
+ilha>itajai|receives at
+ferramar>itajai|receives at
+santos>aduana|declares to
+itajai>aduana|declares to
+aduana>fxdesk|confirms contract with
+paineira>pix|settles on
+araucaria>pix|settles on
+mare>pix|settles on
+paineira>fxdesk|quotes rates to
+pix>wallet|tops up
+wallet>fxdesk|converts at
+wallet>escrow|holds funds in
+wallet>screen|screened by
+wallet>swift|sends dollars over
+wallet>cips|sends yuan over
+pix>brl|moves
+swift>usd|moves
+cips>cny|moves
+fxdesk>brl|buys
+fxdesk>usd|trades
+fxdesk>cny|sells
+swift>yangtze|pays into
+cips>pearl|pays into
+cips>yangtze|pays into
+escrow>lotus|waits for
+brightline>pearl|paid at
+lumo>pearl|paid at
+motorix>pearl|paid at
+kiln>pearl|paid at
+playpeak>pearl|paid at
+joyloop>pearl|paid at
+harvest>yangtze|paid at
+tidewell>yangtze|paid at
+silkbridge>yangtze|paid at
+clearmed>yangtze|paid at
+sunfold>yangtze|paid at
+evenforge>yangtze|paid at
+brightline>shenzhen|ships from
+lumo>shenzhen|ships from
+kiln>shenzhen|ships from
+motorix>shenzhen|ships from
+joyloop>shenzhen|ships from
+playpeak>shenzhen|ships from
+harvest>ningbo|ships from
+tidewell>ningbo|ships from
+silkbridge>ningbo|ships from
+sunfold>ningbo|ships from
+evenforge>qingdao|ships from
+lotus>sunfold|inspects
+lotus>clearmed|inspects
+shenzhen>meridian|loads
+ningbo>meridian|loads
+ningbo>cruzeiro|loads
+qingdao>cruzeiro|loads
+meridian>santos|sails to
+cruzeiro>itajai|sails to
+</script>
+
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const cv = $('graph'), ctx = cv.getContext('2d', { alpha: false });
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const fold = s => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+
+/* ---------- Node types ---------- */
+const TYPES = {
+  imp:  { one: 'Importer',  many: 'Importers', shape: 'disc', solid: 1, d: 'M4 11v8h16v-8M3 10l2-5h14l2 5a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0M10 19v-4h4v4' },
+  sup:  { one: 'Supplier',  many: 'Suppliers', shape: 'disc', solid: 1, d: 'M3 20V10l6 4v-4l6 4V4h5v16zM8 17h.01M12 17h.01M16 17h.01' },
+  bank: { one: 'Bank',      many: 'Banks',     shape: 'tile', solid: 0, d: 'M4 9l8-5 8 5zM6 12v5M10 12v5M14 12v5M18 12v5M4 20h16' },
+  rail: { one: 'Payment service', many: 'Payment services', shape: 'tile', solid: 1, d: 'M4 9h15l-4-4M20 15H5l4 4' },
+  fx:   { one: 'Currency',  many: 'Currencies', shape: 'disc', solid: 0, d: 'M12 3.500a8.500 8.500 0 1 0 0 17 8.500 8.500 0 0 0 0-17zM12 7.500v9M9 10h4.500M10.500 14H15' },
+  log:  { one: 'Logistics', many: 'Logistics', shape: 'hex',  solid: 0, d: 'M4 14l2 5h12l2-5-8-2.500zM7 12.500V8h10v4.500M12 8V4' }
+};
+const TKEY = Object.keys(TYPES), GLYPH = TKEY.map(t => new Path2D(TYPES[t].d));
+const REGION = { br: 'Brazil', cn: 'China' }, RKEY = ['', 'br', 'cn'];
+const icon = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+const money = v => 'US$ ' + v.toFixed(1) + 'M';
+
+/* ---------- Data ---------- */
+function tradeData() {
+  const rows = id => $(id).textContent.trim().split('\n').map(l => l.trim()).filter(Boolean);
+  const nodes = rows('nodes').map(l => { const [id, type, region, name, place, about, sign] = l.split('|'); return { id, type, region, name, place, about, sign }; });
+  const links = rows('links').map(l => { const [ends, label, amount] = l.split('|'), [from, to] = ends.split('>'); return { from, to, label, amount: +amount || 0 }; });
+  return { nodes, links };
+}
+function loadData(n = 2000) {
+  /* Seeded, so every run draws the same graph. New nodes prefer well-connected ones. */
+  let s = 7; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  const nodes = [], links = [], ends = [[], [], []];
+  for (let i = 0; i < n; i++) {
+    const g = i < 3 ? i : rnd() < .16 ? 0 : rnd() < .5 ? 1 : 2, pool = ends[g];
+    const type = g === 0 ? ['rail', 'fx', 'log'][i % 3] : rnd() < .85 ? (g === 1 ? 'imp' : 'sup') : 'bank';
+    nodes.push({ id: 'n' + i, type, region: RKEY[g], name: 'Node ' + String(i + 1).padStart(4, '0'), place: '', about: 'Generated for the load test.' });
+    const join = p => { if (!p.length) return; const j = p[rnd() * p.length | 0]; if (j === i) return; links.push({ from: 'n' + i, to: 'n' + j, label: 'linked to', amount: 0 }); p.push(j); };
+    join(pool); if (rnd() < .25) join(pool); if (rnd() < .05) join(ends[(g + 1) % 3]);
+    pool.push(i);
+  }
+  for (const [a, b] of [[0, 1], [0, 2]]) links.push({ from: 'n' + a, to: 'n' + b, label: 'linked to', amount: 0 });
+  return { nodes, links };
+}
+
+/* ---------- Graph state: flat typed arrays, so the hot loops never touch objects ---------- */
+let N = 0, M = 0, nodes = [], links = [], big = false;
+let X, Y, VX, VY, R, Q, TY, RG, OFF, PIN, LIT, LAB, SIDE, SX, SY, HX, HY;   // per node
+let S, T, LEN, STR, BIAS, BEND, ELIT, ELAB;                                 // per link
+let near = [], order = [], text = [];
+let sel = -1, hover = -1, held = -1, query = '', match = null, hits = [];
+const off = new Set();
+
+function load(data) {
+  nodes = data.nodes; N = nodes.length; big = N > 400;
+  const at = new Map(nodes.map((n, i) => [n.id, i]));
+  links = data.links.filter(l => at.has(l.from) && at.has(l.to) && l.from !== l.to); M = links.length;
+  const f = n => new Float32Array(n), u = n => new Uint8Array(n);
+  X = f(N); Y = f(N); VX = f(N); VY = f(N); R = f(N); Q = f(N); LIT = f(N).fill(1); LAB = f(N); SX = f(N); SY = f(N); HX = f(N); HY = f(N);
+  TY = u(N); RG = u(N); OFF = u(N); PIN = u(N); SIDE = u(N);
+  S = new Int32Array(M); T = new Int32Array(M); LEN = f(M); STR = f(M); BIAS = f(M); BEND = f(M); ELIT = f(M).fill(1); ELAB = f(M);
+  near = nodes.map(() => []);
+  const pairs = new Map();
+  links.forEach((l, e) => {
+    const a = S[e] = at.get(l.from), b = T[e] = at.get(l.to); near[a].push(e); near[b].push(e);
+    const k = a < b ? a + ' ' + b : b + ' ' + a; pairs.has(k) ? pairs.get(k).push(e) : pairs.set(k, [e]);
+  });
+  for (const p of pairs.values()) if (p.length > 1) p.forEach((e, i) => BEND[e] = (i - (p.length - 1) / 2) * 44 * (S[e] < T[e] ? 1 : -1));
+  nodes.forEach((n, i) => {
+    const d = near[i].length;
+    TY[i] = Math.max(0, TKEY.indexOf(n.type)); RG[i] = Math.max(0, RKEY.indexOf(n.region || ''));
+    R[i] = big ? 6 + 2.2 * Math.sqrt(d) : 13 + 3.6 * Math.sqrt(d);
+    Q[i] = big ? 60 + 6 * d : 330 + 34 * d;
+    const a = i * 2.39996, r = (big ? 9 : 22) * Math.sqrt(i + .5), h = homeOf(RG[i]);
+    X[i] = h[0] + Math.cos(a) * r; Y[i] = h[1] + Math.sin(a) * r;
+  });
+  text = nodes.map(n => fold([n.name, TYPES[n.type]?.one, TYPES[n.type]?.many, n.place, REGION[n.region], n.about].filter(Boolean).join(' ')));
+  links.forEach((l, e) => {
+    const a = S[e], b = T[e], da = near[a].length, db = near[b].length, same = RG[a] === RG[b];
+    LEN[e] = big ? (same ? 26 : 130) : same ? 74 : l.amount ? 330 : 130;
+    STR[e] = (same ? 1 : l.amount ? .12 : .35) / Math.min(da, db); BIAS[e] = da / (da + db);
+  });
+  order = nodes.map((_, i) => i).sort((a, b) => near[b].length - near[a].length);
+  sel = hover = held = -1; quadCap = 6 * N + 64;
+  QC = new Int32Array(quadCap * 4); QM = f(quadCap); QX = f(quadCap); QY = f(quadCap);
+  applyTypes(); drawTypes(); inspect(-1); search();
+  alpha = 1; heatTo = 0; follow = home = true; goal = null;
+  const warm = calm.matches ? 300 : big ? 0 : 70;
+  for (let i = 0; i < warm; i++) tick();
+  const f0 = fitCam(); if (f0) Object.assign(cam, f0);
+  paint(performance.now()); wake();   // hit-testing reads the painted positions, so have them before any pointer event
+}
+
+/* ---------- Physics: springs, Barnes-Hut repulsion, collision and a pull towards each region's home ---------- */
+const COOL = .0228, DRAG = .6, COLD = .004;
+let alpha = 1, heatTo = 0, frozen = false, spread = 1, push = 1, tall = false, shapeOf = 1;   // shapeOf: width / height of the free area
+let QC, QM, QX, QY, quadCap = 0, qn = 0, qx0 = 0, qy0 = 0, qs = 1;
+const stackC = new Int32Array(512), stackS = new Float32Array(512);
+
+function homeOf(g) {
+  const d = (g === 1 ? -1 : g === 2 ? 1 : 0) * (big ? 620 : tall ? 330 * clamp(1.25 - .35 * shapeOf, .75, 1) : 400) * (.55 + .45 * spread);
+  return tall ? [0, d] : [d, 0];
+}
+function buildQuad() {
+  let a = Infinity, b = Infinity, c = -Infinity, d = -Infinity;
+  for (let i = 0; i < N; i++) if (!OFF[i]) { const x = X[i], y = Y[i]; if (x < a) a = x; if (x > c) c = x; if (y < b) b = y; if (y > d) d = y; }
+  qx0 = a; qy0 = b; qs = Math.max(c - a, d - b, 1) * 1.0001; qn = 1;
+  QC.fill(0, 0, 4); QM[0] = QX[0] = QY[0] = 0;
+  for (let i = 0; i < N; i++) if (!OFF[i]) insert(i);
+}
+/* A slot holds 0 (empty), a cell index (> 0) or a body stored as -(i + 1). */
+function insert(i) {
+  const x = X[i], y = Y[i], w = Q[i];
+  let c = 0, x0 = qx0, y0 = qy0, s = qs, depth = 0;
+  for (;;) {
+    QM[c] += w; QX[c] += w * x; QY[c] += w * y; s *= .5;
+    let q = 0; if (x >= x0 + s) { q = 1; x0 += s; } if (y >= y0 + s) { q += 2; y0 += s; }
+    const slot = c * 4 + q, v = QC[slot];
+    if (v === 0) { QC[slot] = -(i + 1); return; }
+    if (v > 0) { c = v; continue; }
+    if (++depth > 28 || qn >= quadCap) return;
+    const j = -v - 1, n = qn++, h = s * .5, wj = Q[j];
+    QC.fill(0, n * 4, n * 4 + 4); QM[n] = wj; QX[n] = wj * X[j]; QY[n] = wj * Y[j];
+    QC[n * 4 + (X[j] >= x0 + h ? 1 : 0) + (Y[j] >= y0 + h ? 2 : 0)] = -(j + 1);
+    QC[slot] = n; c = n;
+  }
+}
+function tick() {
+  alpha += (heatTo - alpha) * COOL;
+  for (let e = 0; e < M; e++) {
+    const s = S[e], t = T[e]; if (OFF[s] || OFF[t]) continue;
+    let dx = X[t] + VX[t] - X[s] - VX[s], dy = Y[t] + VY[t] - Y[s] - VY[s];
+    const l = Math.sqrt(dx * dx + dy * dy) || .01, f = (l - LEN[e] * spread - R[s] - R[t]) / l * alpha * STR[e], b = BIAS[e];
+    dx *= f; dy *= f; VX[t] -= dx * b; VY[t] -= dy * b; VX[s] += dx * (1 - b); VY[s] += dy * (1 - b);
+  }
+  const homes = [homeOf(0), homeOf(1), homeOf(2)], across = big ? .03 : .085, along = big ? .03 : .05 * (tall ? clamp(1.9 - 1.1 * shapeOf, .55, 1.5) : 1.5);
+  const kx = (tall ? along : across) * alpha, ky = (tall ? across : along) * alpha;
+  buildQuad();
+  const far = (big ? 700 : 900) ** 2, gap = big ? 3 : 15, pushA = push * alpha;
+  for (let i = 0; i < N; i++) {
+    if (OFF[i]) continue;
+    const x = X[i], y = Y[i], ri = R[i] + gap, h = homes[RG[i]];
+    let vx = (h[0] - x) * kx, vy = (h[1] - y) * ky, top = 1;
+    stackC[0] = 0; stackS[0] = qs;
+    while (top) {
+      const c = stackC[--top], s = stackS[top], m = QM[c];
+      const dx = QX[c] / m - x, dy = QY[c] / m - y, d2 = dx * dx + dy * dy;
+      if (s * s < .72 * d2) { if (d2 < far) { const f = m * pushA / d2; vx -= dx * f; vy -= dy * f; } continue; }
+      for (let k = c * 4, end = k + 4; k < end; k++) {
+        const v = QC[k];
+        if (v > 0) { stackC[top] = v; stackS[top++] = s * .5; }
+        else if (v < 0) {
+          const j = -v - 1; if (j === i) continue;
+          let ex = X[j] - x, ey = Y[j] - y, e2 = ex * ex + ey * ey;
+          if (e2 < 1e-3) { ex = (i < j ? 1 : -1) * .5; ey = (i % 3 - 1) * .3; e2 = ex * ex + ey * ey; }
+          const f = Q[j] * pushA / Math.max(e2, 90); vx -= ex * f; vy -= ey * f;
+          const rr = ri + R[j]; if (e2 < rr * rr) { const l = Math.sqrt(e2), p = (rr - l) / l * .32; vx -= ex * p; vy -= ey * p; }
+        }
+      }
+    }
+    VX[i] += vx; VY[i] += vy;
+  }
+  for (let i = 0; i < N; i++) {
+    if (OFF[i]) continue;
+    if (PIN[i] || i === held) { X[i] = HX[i]; Y[i] = HY[i]; VX[i] = VY[i] = 0; continue; }
+    VX[i] = clamp(VX[i] * DRAG, -60, 60); VY[i] = clamp(VY[i] * DRAG, -60, 60);
+    X[i] += VX[i]; Y[i] += VY[i];
+  }
+}
+function warmTo(v) { if (!frozen) { alpha = Math.max(alpha, v); wake(); } }
+function reheat() {
+  setFrozen(false); alpha = 1;
+  /* A settled layout sits in a local minimum: a kick lets it look for a better one. */
+  const kick = big ? 26 : 46;
+  for (let i = 0; i < N; i++) { const a = Math.random() * 6.2832, v = kick * (.4 + Math.random()); VX[i] += Math.cos(a) * v; VY[i] += Math.sin(a) * v; }
+  say('Simulation reheated'); wake();
+}
+function setFrozen(on) {
+  if (frozen === on) return;
+  frozen = on; $('freeze').setAttribute('aria-pressed', on); $('freeze').querySelector('.txt').textContent = on ? 'Frozen' : 'Freeze';
+  if (on) { VX.fill(0); VY.fill(0); } else alpha = Math.max(alpha, .3);
+  say(on ? 'Simulation frozen' : 'Simulation running'); wake();
+}
+
+/* ---------- Camera ---------- */
+let W = 1, H = 1, dpr = 1, follow = true, goal = null, home = true;   // home: nobody has moved the camera by hand
+const cam = { x: 0, y: 0, k: 1 };
+const toWorld = (px, py) => [(px - W / 2) / cam.k + cam.x, (py - H / 2) / cam.k + cam.y];
+
+function insets() {
+  const top = document.querySelector('header').getBoundingClientRect().bottom + 14, r = { l: 16, r: 16, t: top, b: 82 };
+  if (!$('info').hidden) { const b = $('info').getBoundingClientRect(); if (W > 640) r.r = W - b.left + 12; else r.b = H - b.top + 8; }
+  return r;
+}
+function fitCam(list) {
+  let a = Infinity, b = Infinity, c = -Infinity, d = -Infinity;
+  const pad = big ? 14 : list ? 24 : FIELD + 6;
+  const see = i => { if (OFF[i]) return; a = Math.min(a, X[i]); c = Math.max(c, X[i]); b = Math.min(b, Y[i]); d = Math.max(d, Y[i]); };
+  if (list) list.forEach(see); else for (let i = 0; i < N; i++) see(i);
+  if (a === Infinity) return null;
+  const s = insets(); if (list) { s.l += 44; s.r += 44; s.t += 24; s.b += 34; }
+  const title = big || list ? 0 : 36, foot = tall ? title : 0, w = Math.max(80, W - s.l - s.r), h = Math.max(80, H - s.t - s.b - title - foot);
+  const k = clamp(Math.min(w / (c - a + 2 * pad), h / (d - b + 2 * pad)), .04, 1.6);
+  return { k, x: (a + c) / 2 - (s.l + w / 2 - W / 2) / k, y: (b + d) / 2 - (s.t + title + h / 2 - H / 2) / k };
+}
+function flyTo(g) { follow = false; goal = g; wake(); }
+function flyToNode(i) {
+  const s = insets(), k = clamp(cam.k, .95, 2.2);
+  flyTo({ k, x: X[i] - ((s.l + W - s.r) / 2 - W / 2) / k, y: Y[i] - ((s.t + H - s.b) / 2 - H / 2) / k, node: i });
+}
+/* Opening a node must not leave it, or what it links to, behind the panel */
+function reveal(i) {
+  const s = insets(), group = [i]; if (near[i].length < 40) for (const e of near[i]) { const o = S[e] === i ? T[e] : S[e]; if (!OFF[o]) group.push(o); }
+  follow = false;
+  if (group.every(j => SX[j] > s.l + 20 && SX[j] < W - s.r - 50 && SY[j] > s.t && SY[j] < H - s.b - 30)) return;
+  const f = fitCam(group), k = Math.min(f.k, Math.max(cam.k, 1.15)), mx = (s.l + W - s.r) / 2 - W / 2, my = (s.t + H - s.b) / 2 - H / 2;
+  /* fitCam centres the group for its own zoom: keep that centre when the zoom is capped */
+  flyTo({ k, x: f.x + mx / f.k - mx / k, y: f.y + my / f.k - my / k });
+}
+function zoomAt(px, py, f, soft) {
+  home = false;
+  const from = soft && goal ? goal : cam, k = clamp(from.k * f, .04, 6), qx = px - W / 2, qy = py - H / 2;
+  const g = { k, x: from.x + qx / from.k - qx / k, y: from.y + qy / from.k - qy / k };
+  if (soft) return flyTo(g);
+  follow = false; goal = null; Object.assign(cam, g); wake();
+}
+
+/* ---------- Colours: canvas needs resolved values, so read them back from CSS ---------- */
+let C = {};
+const probe = document.body.appendChild(Object.assign(document.createElement('i'), { hidden: true }));
+function readColours() {
+  const get = v => { probe.style.color = `var(--${v})`; return getComputedStyle(probe).color; };
+  C = { ground: get('ground'), ink: get('ink'), field: [get('ground'), get('br'), get('cn')], dot: [get('ink'), get('dot-br'), get('dot-cn')] };
+  wake();
+}
+
+/* ---------- Drawing ---------- */
+const FIELD = 54, FONT = getComputedStyle(document.body).fontFamily, DIM = .13;
+let zk = 1, raf = 0, last = 0, acc = 0, cost = 0, costAt = 0, labels = true, dirtyText = '';
+const bins = Array.from({ length: 10 }, () => []), nodeBins = Array.from({ length: 15 }, () => []);
+const widths = new Map(); let boxes = new Float32Array(4096), bn = 0;
+
+function wake() { if (!raf) raf = requestAnimationFrame(frame); }
+function wide(s, bold) {
+  const k = (bold ? 'b' : 'n') + s; let w = widths.get(k);
+  if (w === undefined) { ctx.font = `${bold ? 600 : 400} 13px ${FONT}`; widths.set(k, w = ctx.measureText(s).width); }
+  return w;
+}
+const free = (a, b, c, d, from = 0) => { for (let i = from; i < bn; i += 4) if (a < boxes[i + 2] && c > boxes[i] && b < boxes[i + 3] && d > boxes[i + 1]) return false; return true; };
+function take(a, b, c, d) { if (bn + 4 > boxes.length) { const n = new Float32Array(boxes.length * 2); n.set(boxes); boxes = n; } boxes[bn++] = a; boxes[bn++] = b; boxes[bn++] = c; boxes[bn++] = d; }
+
+function shape(kind, x, y, r) {
+  if (kind === 'disc') { ctx.moveTo(x + r, y); ctx.arc(x, y, r, 0, 6.2832); }
+  else if (kind === 'tile') { const a = r * .9; ctx.roundRect(x - a, y - a, a * 2, a * 2, r * .42); }
+  else { const r2 = r * 1.06; for (let i = 0; i < 6; i++) { const t = i * 1.0472 + .5236; i ? ctx.lineTo(x + Math.cos(t) * r2, y + Math.sin(t) * r2) : ctx.moveTo(x + Math.cos(t) * r2, y + Math.sin(t) * r2); } ctx.closePath(); }
+}
+/* Where link e runs on screen: start, control point (or the middle), end at the target's rim. */
+const g = { x1: 0, y1: 0, x2: 0, y2: 0, cx: 0, cy: 0, ux: 0, uy: 0, len: 0 };
+function route(e) {
+  const s = S[e], t = T[e], k = cam.k; let ax = SX[s], ay = SY[s], bx = SX[t], by = SY[t];
+  let dx = bx - ax, dy = by - ay; const l = Math.sqrt(dx * dx + dy * dy); if (l < 2) return false;
+  const nx = -dy / l, ny = dx / l, b = BEND[e] * k, mx = (ax + bx) / 2 + nx * b, my = (ay + by) / 2 + ny * b;
+  dx = bx - mx; dy = by - my; const m = Math.sqrt(dx * dx + dy * dy) || 1; g.ux = dx / m; g.uy = dy / m;
+  const rim = R[t] * zk + 2.5; g.x1 = ax; g.y1 = ay; g.x2 = bx - g.ux * rim; g.y2 = by - g.uy * rim; g.cx = mx; g.cy = my; g.len = l;
+  return true;
+}
+function traceLink(e) { ctx.moveTo(g.x1, g.y1); BEND[e] ? ctx.quadraticCurveTo(g.cx, g.cy, g.x2, g.y2) : ctx.lineTo(g.x2, g.y2); }
+function traceHead(z) {
+  const bx = g.x2 - g.ux * z, by = g.y2 - g.uy * z, w = z * .48;
+  ctx.moveTo(g.x2 + g.ux * 1.5, g.y2 + g.uy * 1.5); ctx.lineTo(bx - g.uy * w, by + g.ux * w); ctx.lineTo(bx + g.uy * w, by - g.ux * w); ctx.closePath();
+}
+function drawLinks(list, alphaV, width, heads) {
+  if (!list.length) return;
+  ctx.globalAlpha = alphaV; ctx.lineWidth = width; ctx.beginPath();
+  for (const e of list) if (route(e)) traceLink(e);
+  ctx.stroke();
+  if (heads) { ctx.beginPath(); for (const e of list) if (route(e) && g.len > 34) traceHead(heads); ctx.fill(); }
+}
+
+function frame(now) {
+  raf = 0;
+  const t0 = performance.now(), dt = last ? Math.min(50, now - last) : 16.7; last = now;
+  const running = !frozen && (alpha > COLD || heatTo > COLD);
+  if (running) { acc += dt; for (let n = 0; acc >= 15.5 && n < 2; n++) { tick(); acc = Math.max(0, acc - 16.7); } if (acc > 34) acc = 0; }
+
+  /* Camera easing */
+  let busy = running;
+  const f0 = follow ? fitCam() : goal;
+  if (f0) {
+    if (goal && goal.node !== undefined && running) { const i = goal.node; goal.x += VX[i]; goal.y += VY[i]; }
+    const e = calm.matches ? 1 : 1 - Math.exp(-dt / (follow ? 170 : 95));
+    cam.k *= Math.pow(f0.k / cam.k, e); cam.x += (f0.x - cam.x) * e; cam.y += (f0.y - cam.y) * e;
+    if (Math.abs(f0.x - cam.x) * cam.k + Math.abs(f0.y - cam.y) * cam.k + Math.abs(f0.k / cam.k - 1) * 200 < .4) { Object.assign(cam, { x: f0.x, y: f0.y, k: f0.k }); goal = null; } else busy = true;
+  }
+  if (paint(now)) busy = true;
+
+  const ms = performance.now() - t0; cost += (ms - cost) * .08;
+  if (now - costAt > 250) { costAt = now; if (!$('tune').hidden) $('cost').textContent = `${N.toLocaleString('en')} nodes, ${M.toLocaleString('en')} links, ${cost.toFixed(1)} ms a frame`; }
+  const z = Math.round(cam.k * 100) + '%'; if (z !== dirtyText) $('zoom').textContent = dirtyText = z;
+  $('heat').firstElementChild.style.transform = `scaleX(${frozen ? 0 : alpha > COLD ? alpha.toFixed(3) : 0})`;
+  if (busy) wake(); else last = 0;
+}
+
+function paint(now) {
+  const k = cam.k, ox = W / 2 - cam.x * k, oy = H / 2 - cam.y * k; let busy = false; zk = k < 1 ? Math.pow(k, .75) : k;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.globalAlpha = 1; ctx.fillStyle = C.ground; ctx.fillRect(0, 0, W, H);
+  ctx.lineCap = ctx.lineJoin = 'round';
+
+  /* What should be lit, eased so changes fade */
+  const focus = sel, ease = calm.matches ? 1 : .2;
+  for (let i = 0; i < N; i++) {
+    SX[i] = X[i] * k + ox; SY[i] = Y[i] * k + oy;
+    const want = focus < 0 && !match ? 1 : (match && match[i]) || i === focus || (focus >= 0 && linked[i]) || i === hover ? 1 : DIM, d = want - LIT[i];
+    if (d) { if (Math.abs(d) < .02) LIT[i] = want; else { LIT[i] += d * ease; busy = true; } }
+  }
+
+  /* Regions: wide strokes between linked and close nodes, in one opaque colour, merge into a single soft shape */
+  if (!big) for (let r = 1; r < 3; r++) {
+    const w = FIELD * k, own = []; let top = Infinity, low = -Infinity, mid = 0;
+    for (let i = 0; i < N; i++) if (RG[i] === r && !OFF[i]) { own.push(i); mid += SX[i]; if (SY[i] < top) top = SY[i]; if (SY[i] > low) low = SY[i]; }
+    if (!own.length) continue;
+    ctx.strokeStyle = C.field[r]; ctx.lineWidth = w * 2; ctx.beginPath();
+    for (const i of own) { ctx.moveTo(SX[i], SY[i]); ctx.lineTo(SX[i] + .1, SY[i]); }
+    const thinner = [];
+    for (let a = 0; a < own.length; a++) for (let b = a + 1; b < own.length; b++) {
+      const i = own[a], j = own[b], d = Math.hypot(X[i] - X[j], Y[i] - Y[j]);
+      if (d < 165) { ctx.moveTo(SX[i], SY[i]); ctx.lineTo(SX[j], SY[j]); } else if (d < 235) thinner.push(i, j, (235 - d) / 70);
+    }
+    ctx.stroke();
+    /* Close triples are filled too, all wound the same way so that overlaps never cancel out into holes */
+    ctx.fillStyle = C.field[r]; ctx.beginPath();
+    for (let a = 0; a < own.length; a++) for (let b = a + 1; b < own.length; b++) {
+      const i = own[a], j = own[b]; if (Math.hypot(X[i] - X[j], Y[i] - Y[j]) > 300) continue;
+      for (let c = b + 1; c < own.length; c++) {
+        const h = own[c]; if (Math.hypot(X[i] - X[h], Y[i] - Y[h]) > 300 || Math.hypot(X[j] - X[h], Y[j] - Y[h]) > 300) continue;
+        const flip = (SX[j] - SX[i]) * (SY[h] - SY[i]) < (SY[j] - SY[i]) * (SX[h] - SX[i]), u = flip ? h : j, v = flip ? j : h;
+        ctx.moveTo(SX[i], SY[i]); ctx.lineTo(SX[u], SY[u]); ctx.lineTo(SX[v], SY[v]); ctx.closePath();
+      }
+    }
+    ctx.fill();
+    /* Links stretch like putty: the further apart, the thinner */
+    for (let e = 0; e < M; e++) { const s = S[e], t = T[e]; if (RG[s] === r && RG[t] === r && !OFF[s] && !OFF[t]) thinner.push(s, t, clamp(165 / Math.hypot(X[s] - X[t], Y[s] - Y[t]), .22, 1)); }
+    for (let j = 0; j < thinner.length; j += 3) { ctx.lineWidth = w * 2 * thinner[j + 2]; ctx.beginPath(); ctx.moveTo(SX[thinner[j]], SY[thinner[j]]); ctx.lineTo(SX[thinner[j + 1]], SY[thinner[j + 1]]); ctx.stroke(); }
+    const under = tall && r === 2, z = clamp(26 * k, 18, 34);
+    regionAt[r] = [mid / own.length, under ? low + w + z * .85 : top - w - z * .75, 1];
+  }
+
+  /* Links, batched into a few opacity levels so 3,000 of them need only a handful of strokes */
+  for (const b of bins) b.length = 0; hot.length = 0;
+  const act = hover >= 0 ? hover : focus;
+  for (let e = 0; e < M; e++) {
+    const s = S[e], t = T[e]; if (OFF[s] || OFF[t]) continue;
+    const own = s === focus || t === focus, both = match && match[s] && match[t], one = match && (match[s] || match[t]);
+    const want = focus < 0 && !match ? 1 : own || both ? 1 : one ? .5 : DIM, d = want - ELIT[e];
+    if (d) { if (Math.abs(d) < .02) ELIT[e] = want; else { ELIT[e] += d * ease; busy = true; } }
+    if ((SX[s] < 0 && SX[t] < 0) || (SX[s] > W && SX[t] > W) || (SY[s] < 0 && SY[t] < 0) || (SY[s] > H && SY[t] > H)) continue;
+    if (own || s === act || t === act) hot.push(e); else bins[Math.round(ELIT[e] * 4) + (links[e].amount ? 5 : 0)].push(e);
+  }
+  ctx.strokeStyle = ctx.fillStyle = C.ink;
+  const head = k > .4 && !big ? clamp(8 * k, 5, 10) : 0, base = big ? .28 : .5, thin = big ? clamp(k * 1.6, .5, 1.4) : clamp(1.3 * k, .8, 1.8);
+  bins.forEach((b, i) => { const l = i % 5; if (l || i === 0 || i === 5) drawLinks(b, Math.max(l / 4, .06) * base, i > 4 ? thin * 1.7 : thin, head); });
+  drawLinks(hot, .95, clamp(2.2 * k, 1.6, 3), clamp(10 * k, 7, 13));
+
+  /* Dots run along the open node's links to show direction */
+  if (focus >= 0 && !calm.matches && near[focus].length < 60) {
+    ctx.globalAlpha = 1; ctx.beginPath(); const z = clamp(3.6 * k, 2.6, 5);
+    for (const e of near[focus]) {
+      if (OFF[S[e]] || OFF[T[e]] || !route(e)) continue;
+      const p = (now / clamp(g.len * 9, 900, 3600) + e * .37) % 1, q = 1 - p;
+      const x = BEND[e] ? q * q * g.x1 + 2 * q * p * g.cx + p * p * g.x2 : g.x1 + (g.x2 - g.x1) * p, y = BEND[e] ? q * q * g.y1 + 2 * q * p * g.cy + p * p * g.y2 : g.y1 + (g.y2 - g.y1) * p;
+      ctx.moveTo(x + z, y); ctx.arc(x, y, z, 0, 6.2832);
+    }
+    ctx.fill(); busy = true;
+  }
+
+  /* Nodes: plain batched dots when small, full badges when there is room to see them */
+  shown.length = 0;
+  for (const b of nodeBins) b.length = 0;
+  for (let i = 0; i < N; i++) {
+    if (OFF[i]) continue; const r = R[i] * zk + 4;
+    if (SX[i] < -r || SX[i] > W + r || SY[i] < -r || SY[i] > H + r) continue;
+    shown.push(i); if (big && r < 12 && i !== focus) nodeBins[RG[i] * 5 + Math.round(LIT[i] * 4)].push(i);
+  }
+  nodeBins.forEach((b, j) => {
+    if (!b.length) return;
+    ctx.globalAlpha = Math.max((j % 5) / 4, .16); ctx.fillStyle = big ? C.dot[j / 5 | 0] : C.ink; ctx.beginPath();
+    for (const i of b) { const r = Math.max(1.2, R[i] * zk); ctx.moveTo(SX[i] + r, SY[i]); ctx.arc(SX[i], SY[i], r, 0, 6.2832); }
+    ctx.fill();
+  });
+  for (const i of shown) { if ((!big || R[i] * zk + 4 >= 12) && i !== focus && i !== held) badge(i, k); }
+  if (match) rings(k);
+  if (focus >= 0 && !OFF[focus]) badge(focus, k); if (held >= 0 && held !== focus) badge(held, k);
+
+  if (words(k, act)) busy = true;
+  return busy;
+}
+const hot = [], shown = [], regionAt = []; let linked = new Uint8Array(0);
+
+function badge(i, k) {
+  const ty = TYPES[TKEY[TY[i]]], x = SX[i], y = SY[i], up = i === held ? 1.12 : i === hover ? 1.06 : 1, r = Math.max(R[i] * zk, 3) * up, fill = big ? C.dot[RG[i]] : ty.solid ? C.ink : C.ground;
+  const under = big ? C.ground : C.field[RG[i]];
+  if (LIT[i] < 1) { ctx.globalAlpha = 1; ctx.fillStyle = under; ctx.beginPath(); shape(ty.shape, x, y, r); ctx.fill(); }
+  ctx.globalAlpha = Math.max(LIT[i], .2);
+  if (i === sel) { ctx.strokeStyle = C.ink; ctx.lineWidth = clamp(3 * k, 2.5, 5); ctx.beginPath(); shape(ty.shape, x, y, r + clamp(6 * k, 5, 9)); ctx.stroke(); }
+  ctx.fillStyle = fill; ctx.beginPath(); shape(ty.shape, x, y, r); ctx.fill();
+  if (!ty.solid && !big) { ctx.strokeStyle = C.ink; ctx.lineWidth = clamp(2 * k, 1.4, 3); ctx.stroke(); }
+  if (r > 5.5) {
+    const fg = big ? C.ground : ty.solid ? C.ground : C.ink, sign = nodes[i].sign;
+    if (sign) { ctx.fillStyle = fg; ctx.font = `700 ${r * .95}px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(sign, x, y + r * .06); }
+    else { const s = r * 1.12 / 24; ctx.setTransform(dpr * s, 0, 0, dpr * s, dpr * (x - 12 * s), dpr * (y - 12 * s)); ctx.strokeStyle = fg; ctx.lineWidth = 2; ctx.stroke(GLYPH[TY[i]]); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); }
+  }
+  if (PIN[i]) { const a = r * .74, p = clamp(6 * k, 5, 9); ctx.fillStyle = C.ink; ctx.strokeStyle = under; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(x + a, y - a, p, 0, 6.2832); ctx.stroke(); ctx.fill(); ctx.fillStyle = C.ground; ctx.beginPath(); ctx.arc(x + a, y - a, p * .36, 0, 6.2832); ctx.fill(); }
+}
+function rings(k) {
+  ctx.globalAlpha = 1; ctx.strokeStyle = C.ink; ctx.lineWidth = clamp(3 * k, 2, 4); ctx.beginPath();
+  for (const i of shown) if (match[i]) { const r = Math.max(R[i] * zk, 2) + clamp(6 * k, 4, 8); ctx.moveTo(SX[i] + r, SY[i]); ctx.arc(SX[i], SY[i], r, 0, 6.2832); }
+  ctx.stroke();
+}
+
+/* Text goes where there is room: open and matching nodes first, then labels already showing, then the best connected. */
+function words(k, act) {
+  bn = 0; let busy = false; const size = clamp(13 * Math.sqrt(k), 13, 17), m = size / 13, step = calm.matches ? 1 : .22;
+  if (shown.length < 400) for (const i of shown) { const r = R[i] * zk * .85; take(SX[i] - r, SY[i] - r, SX[i] + r, SY[i] + r); }
+  const discs = bn;   // boxes from here on are never covered: the nodes in use, then every label placed
+  for (const i of [sel, held, hover]) if (i >= 0) { const r = R[i] * zk + (i === sel ? 5 : 0); take(SX[i] - r, SY[i] - r, SX[i] + r, SY[i] + r); }
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  if (!big) for (let r = 1; r < 3; r++) {
+    const p = regionAt[r]; if (!p || !p[2]) continue; const z = clamp(26 * k, 18, 34), name = REGION[RKEY[r]];
+    ctx.globalAlpha = 1; ctx.font = `700 ${z}px ${FONT}`; ctx.fillStyle = C.ink; ctx.fillText(name, p[0], p[1]); take(p[0] - z * 2, p[1] - z * .6, p[0] + z * 2, p[1] + z * .6); p[2] = 0;
+  }
+  const inside = (i, w) => SX[i] < 0 || SX[i] > W || 2 * w > W - 12 ? SX[i] : clamp(SX[i], w + 5, W - w - 5);
+  const on = new Uint8Array(N); let room = big ? 60 : 200;
+  const place = (i, must) => {
+    if (on[i] || !room || OFF[i]) return; const y = SY[i]; if (SX[i] < -80 || SX[i] > W + 80 || y < -30 || y > H + 30) return;
+    const w = wide(nodes[i].name, 1) * m / 2 + 3, x = inside(i, w), r = R[i] * zk + (i === sel ? 9 : 0) + size * .5 + 6, h = size * .62;
+    /* must: 1 may cover discs but no other text, 2 shows whatever is there */
+    for (let pass = 0; pass <= (must ? 1 : 0); pass++) for (let n = 0; n < 2; n++) {
+      const side = n ? 1 - SIDE[i] : SIDE[i], cy = side ? y - r : y + r;
+      if (free(x - w, cy - h, x + w, cy + h, pass ? discs : 0)) { SIDE[i] = side; on[i] = 1; room--; take(x - w, cy - h, x + w, cy + h); return; }
+    }
+    if (must === 2) { on[i] = 1; const cy = SIDE[i] ? y - r : y + r; take(x - w, cy - h, x + w, cy + h); }
+  };
+  if (sel >= 0) place(sel, 2); if (hover >= 0) place(hover, 2); if (held >= 0) place(held, 2);
+  if (sel >= 0) for (const e of near[sel]) place(S[e] === sel ? T[e] : S[e], near[sel].length < 40);
+  if (match) for (const i of order) if (match[i]) place(i, hits.length < 25);
+  const can = i => LIT[i] > .5 && (!big || R[i] * zk > 5);
+  for (const i of order) if (LAB[i] > .5 && can(i)) place(i);
+  for (const i of order) { if (!room) break; if (can(i)) place(i); }
+
+  /* Link labels, turned to follow the line */
+  ctx.font = `400 ${size}px ${FONT}`; ctx.lineWidth = 5;
+  const ask = (e, must) => {
+    if (ELAB[e] < 0) return; const s = S[e], t = T[e]; if (OFF[s] || OFF[t] || !route(e)) return;
+    const w = wide(links[e].label) * m, span = g.len - (R[s] + R[t]) * zk;
+    if (span < w + (must ? 6 : 26)) return;
+    const f = R[s] * zk / g.len / 2, cx = BEND[e] ? (g.x1 + 2 * g.cx + g.x2) / 4 : (g.x1 + g.x2) / 2 + g.ux * R[s] * zk / 2, cy = BEND[e] ? (g.y1 + 2 * g.cy + g.y2) / 4 : (g.y1 + g.y2) / 2 + g.uy * R[s] * zk / 2;
+    if (cx < -60 || cx > W + 60 || cy < -20 || cy > H + 20) return;
+    let a = Math.atan2(SY[t] - SY[s], SX[t] - SX[s]); if (a > 1.5708) a -= 3.14159; else if (a < -1.5708) a += 3.14159;
+    const n = Math.max(2, Math.ceil(w / size)), h = size * .62, ux = Math.cos(a), uy = Math.sin(a);
+    /* If the middle is taken, slide along straight lines a little */
+    for (const shift of BEND[e] ? [0] : [0, .16, -.16]) {
+      const mx = cx + (SX[t] - SX[s]) * shift, my = cy + (SY[t] - SY[s]) * shift; if (shift && span * (.5 - Math.abs(shift)) < w / 2 + 8) break;
+      let ok = true; for (let j = 0; j <= n && ok; j++) { const q = (j / n - .5) * w, x = mx + ux * q, y = my + uy * q; ok = free(x - h, y - h, x + h, y + h); }
+      if (!ok) continue;
+      for (let j = 0; j <= n; j++) { const q = (j / n - .5) * w, x = mx + ux * q, y = my + uy * q; take(x - h, y - h, x + h, y + h); }
+      tagged.push(e, mx, my, a); return;
+    }
+  };
+  tagged.length = 0;
+  if (act >= 0 && near[act].length < 80) for (const e of near[act]) ask(e, 1);
+  if (sel >= 0 && sel !== act && near[sel].length < 80) for (const e of near[sel]) ask(e, 1);
+  if (labels && (!big || k > 1.1)) { const mine = e => act >= 0 && (S[e] === act || T[e] === act) || sel >= 0 && (S[e] === sel || T[e] === sel);
+    for (let pass = 0; pass < 2; pass++) for (let e = 0; e < M; e++) if (ELIT[e] > .7 && (ELAB[e] > .3) === !pass && !mine(e)) { ask(e); if (tagged.length > 600) break; } }
+  const live = new Uint8Array(M);
+  for (let j = 0; j < tagged.length; j += 4) {
+    const e = tagged[j], r = RG[S[e]] === RG[T[e]] && !big ? RG[S[e]] : 0; live[e] = 1;
+    if (ELAB[e] < 1) { ELAB[e] = Math.min(1, ELAB[e] + step); busy = true; }
+    const c = Math.cos(tagged[j + 3]) * dpr, s = Math.sin(tagged[j + 3]) * dpr;
+    ctx.setTransform(c, s, -s, c, tagged[j + 1] * dpr, tagged[j + 2] * dpr); ctx.globalAlpha = ELAB[e]; ctx.fillStyle = ctx.strokeStyle = C.field[r];
+    const w = wide(links[e].label) * m + 8; ctx.fillRect(-w / 2, -3, w, 6);   // cut the line, so it does not show between words
+    ctx.strokeText(links[e].label, 0, 0); ctx.fillStyle = C.ink; ctx.fillText(links[e].label, 0, 0);
+  }
+  for (let e = 0; e < M; e++) if (!live[e]) ELAB[e] = 0;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+  ctx.font = `600 ${size}px ${FONT}`;
+  for (let i = 0; i < N; i++) {
+    const want = on[i], d = want - LAB[i]; if (d) { LAB[i] = Math.abs(d) <= step ? want : LAB[i] + Math.sign(d) * step; if (LAB[i] !== want) busy = true; }
+    if (!LAB[i] || OFF[i]) continue;
+    const r = R[i] * zk + (i === sel ? 9 : 0) + size * .5 + 6, y = SY[i] + (SIDE[i] ? -r : r), x = inside(i, wide(nodes[i].name, 1) * m / 2 + 3);
+    ctx.globalAlpha = LAB[i] * Math.max(LIT[i], .3); ctx.strokeStyle = big ? C.ground : C.field[RG[i]]; ctx.strokeText(nodes[i].name, x, y); ctx.fillStyle = C.ink; ctx.fillText(nodes[i].name, x, y);
+  }
+  return busy;
+}
+const tagged = [];
+
+/* ---------- Search ---------- */
+let pick = -1, listed = [];
+function search() {
+  query = $('q').value.trim(); const parts = fold(query).split(/\s+/).filter(Boolean);
+  hits = []; match = null;
+  if (parts.length) { match = new Uint8Array(N); for (let i = 0; i < N; i++) if (!OFF[i] && parts.every(p => text[i].includes(p))) { match[i] = 1; hits.push(i); } }
+  const p0 = parts[0] || '', rank = i => { const n = fold(nodes[i].name); return !p0 ? 0 : n.startsWith(p0) ? 0 : n.includes(p0) ? 1 : 2; };
+  const all = parts.length ? hits : order.filter(i => !OFF[i]);
+  listed = [...all].sort((a, b) => rank(a) - rank(b) || nodes[a].name.localeCompare(nodes[b].name)).slice(0, 60);
+  $('count').textContent = parts.length ? hits.length + (hits.length === 1 ? ' match' : ' matches') : ''; $('clear').hidden = !$('q').value;
+  pick = -1; if (document.activeElement === $('q')) showHits(true); wake();
+}
+function showHits(on) {
+  $('hits').hidden = !on; $('q').setAttribute('aria-expanded', on); $('q').removeAttribute('aria-activedescendant'); if (!on) return;
+  const p = fold(query).split(/\s+/)[0];
+  $('hits').replaceChildren(...listed.map((i, j) => {
+    const n = nodes[i], li = document.createElement('li'), at = p ? fold(n.name).indexOf(p) : -1, name = document.createElement('div'), sub = document.createElement('small');
+    li.id = 'hit' + j; li.setAttribute('role', 'option'); li.setAttribute('aria-selected', j === pick); li.dataset.i = i; li.innerHTML = icon(TYPES[TKEY[TY[i]]].d);
+    if (at >= 0) { const m = document.createElement('mark'); m.textContent = n.name.slice(at, at + p.length); name.append(n.name.slice(0, at), m, n.name.slice(at + p.length)); } else name.textContent = n.name;
+    sub.textContent = [TYPES[TKEY[TY[i]]].one, n.place].filter(Boolean).join(', '); name.append(sub); li.append(name); return li;
+  }));
+  if (!listed.length) { const li = document.createElement('li'); li.className = 'none'; li.textContent = `No node matches “${query}”. Try a city or a type such as bank.`; $('hits').append(li); }
+}
+function choose(j) {
+  pick = j; [...$('hits').children].forEach((li, n) => li.setAttribute('aria-selected', n === j));
+  const li = $('hit' + j); if (li) { li.scrollIntoView({ block: 'nearest' }); $('q').setAttribute('aria-activedescendant', li.id); hover = listed[j]; wake(); }
+}
+function openHit(i) { showHits(false); $('q').blur(); hover = -1; inspect(i); flyToNode(i); }
+$('q').addEventListener('input', search);
+$('q').addEventListener('focus', () => { search(); });
+$('q').addEventListener('blur', () => { showHits(false); hover = -1; wake(); });
+$('q').addEventListener('keydown', ev => {
+  if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') { ev.preventDefault(); if (listed.length) choose((pick + (ev.key === 'ArrowDown' ? 1 : pick < 0 ? 0 : -1) + listed.length) % listed.length); }
+  else if (ev.key === 'Enter') { if (pick >= 0) openHit(listed[pick]); else if (hits.length === 1) openHit(hits[0]); else if (hits.length) { inspect(-1); $('q').blur(); flyTo(fitCam(hits)); } }
+  else if (ev.key === 'Escape') { ev.stopPropagation(); if ($('q').value) { $('q').value = ''; search(); } else $('q').blur(); }
+});
+$('hits').addEventListener('pointerdown', ev => ev.preventDefault());
+$('hits').addEventListener('click', ev => { const li = ev.target.closest('[data-i]'); if (li) openHit(+li.dataset.i); });
+$('clear').addEventListener('click', () => { $('q').value = ''; search(); $('q').focus(); });
+
+/* ---------- Type filter ---------- */
+function applyTypes() { for (let i = 0; i < N; i++) OFF[i] = off.has(TKEY[TY[i]]) ? 1 : 0; }
+function drawTypes() {
+  const n = TKEY.map(() => 0); for (let i = 0; i < N; i++) n[TY[i]]++;
+  $('types').innerHTML = TKEY.map((t, j) => n[j] ? `<button type="button" class="card" data-t="${t}" aria-pressed="${!off.has(t)}">${icon(TYPES[t].d)}${TYPES[t].many} <span>${n[j]}</span></button>` : '').join('');
+}
+$('types').addEventListener('click', ev => {
+  const b = ev.target.closest('button'); if (!b) return; const t = b.dataset.t;
+  off.has(t) ? off.delete(t) : off.add(t); b.setAttribute('aria-pressed', !off.has(t));
+  applyTypes(); if (sel >= 0 && OFF[sel]) inspect(-1); search(); warmTo(.45); wake();
+});
+
+/* ---------- Inspector ---------- */
+const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; };
+function inspect(i) {
+  sel = i; linked = new Uint8Array(N); const box = $('info');
+  document.body.classList.toggle('open', i >= 0);
+  if (i < 0) { if (!box.hidden && home) { follow = true; goal = null; } box.hidden = true; wake(); return; }
+  for (const e of near[i]) linked[S[e]] = linked[T[e]] = 1;
+  const n = nodes[i], ty = TYPES[TKEY[TY[i]]], top = el('div', 'top'), pic = el('div', 'pic ' + RKEY[RG[i]]), head = el('div'), x = el('button', 'x');
+  if (n.sign) pic.textContent = n.sign; else pic.innerHTML = icon(ty.d);
+  head.append(el('h2', '', n.name), el('p', '', [ty.one, n.place].filter(Boolean).join(', ')));
+  x.type = 'button'; x.setAttribute('aria-label', 'Close details'); x.innerHTML = icon('m6 6 12 12M18 6 6 18'); x.onclick = () => { inspect(-1); cv.focus({ preventScroll: true }); };
+  top.append(pic, head, x);
+  const facts = el('dl'), fact = (a, b) => { const d = el('div'); d.append(el('dt', '', a), el('dd', '', b)); facts.append(d); };
+  const total = near[i].reduce((s, e) => s + links[e].amount, 0);
+  if (total) fact(TKEY[TY[i]] === 'sup' ? 'Sells a year' : 'Buys a year', money(total));
+  fact('Links', String(near[i].length));
+  const act = el('div', 'do'), pin = el('button'), mid = el('button');
+  pin.type = mid.type = 'button'; pin.id = 'pin'; pin.onclick = () => setPin(i, !PIN[i]); mid.innerHTML = icon('M12 3v4M12 17v4M3 12h4M17 12h4M12 12h.01') + 'Center'; mid.onclick = () => flyToNode(i);
+  act.append(pin, mid);
+  const list = el('ul'); list.setAttribute('aria-label', 'Linked nodes');
+  [...near[i]].sort((a, b) => links[b].amount - links[a].amount || (S[a] === i ? 0 : 1) - (S[b] === i ? 0 : 1)).forEach(e => {
+    const outward = S[e] === i, o = outward ? T[e] : S[e], li = el('li'), b = el('button', 'row'), t = el('div');
+    b.type = 'button'; b.innerHTML = icon(outward ? 'M5 12h14M13 6l6 6-6 6' : 'M19 12H5M11 6l-6 6 6 6');
+    t.append(el('small', '', outward ? links[e].label : nodes[o].name + ' ' + links[e].label), document.createTextNode(outward ? nodes[o].name : 'this node'));
+    if (!outward) t.replaceChildren(document.createTextNode(nodes[o].name), el('small', '', links[e].label + ' ' + n.name));
+    b.append(t); if (links[e].amount) b.append(el('em', '', money(links[e].amount)));
+    b.onclick = () => { inspect(o); flyToNode(o); }; b.onpointerenter = () => { hover = o; wake(); }; b.onpointerleave = () => { hover = -1; wake(); };
+    li.append(b); list.append(li);
+  });
+  box.replaceChildren(top, el('p', 'about', n.about || ''), facts, act, list); box.hidden = false; list.scrollTop = 0;
+  pinText(i); say(`${n.name}, ${ty.one}, ${near[i].length} links`); wake();
+}
+function pinText(i) { const b = $('pin'); if (!b || sel !== i) return; b.setAttribute('aria-pressed', !!PIN[i]); b.innerHTML = icon('M9 4h6l-1 6 3 3H7l3-3zM12 13v7') + (PIN[i] ? 'Pinned' : 'Pin in place'); }
+function setPin(i, on) { PIN[i] = on ? 1 : 0; HX[i] = X[i]; HY[i] = Y[i]; pinText(i); if (!on) warmTo(.25); wake(); }
+
+/* ---------- Pointer ---------- */
+const touches = new Map(); let grab = null, pinch = null;
+function nodeAt(px, py, slop) {
+  let best = -1, d0 = Infinity;
+  for (let i = 0; i < N; i++) { if (OFF[i]) continue; const dx = SX[i] - px, dy = SY[i] - py, d = dx * dx + dy * dy, r = Math.max(R[i] * zk + slop, big ? 7 : 12); if (d < r * r && d < d0) { d0 = d; best = i; } }
+  return best;
+}
+function letGo() {
+  if (held >= 0) { if (PIN[held]) { HX[held] = X[held]; HY[held] = Y[held]; } VX[held] = VY[held] = 0; }
+  held = -1; heatTo = 0; grab = null; cv.classList.remove('held'); wake();
+}
+cv.addEventListener('pointerdown', ev => {
+  if (ev.button) return; $('tune').hidden = true; $('more').setAttribute('aria-expanded', false);
+  if (document.activeElement === $('q')) $('q').blur();
+  cv.setPointerCapture(ev.pointerId); touches.set(ev.pointerId, [ev.clientX, ev.clientY]);
+  if (touches.size === 2) { letGo(); const [a, b] = [...touches.values()]; pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2 }; return; }
+  if (touches.size > 2) return;
+  const i = nodeAt(ev.clientX, ev.clientY, ev.pointerType === 'touch' ? 9 : 4), w = toWorld(ev.clientX, ev.clientY);
+  grab = { i, x: ev.clientX, y: ev.clientY, px: ev.clientX, py: ev.clientY, dx: i < 0 ? 0 : X[i] - w[0], dy: i < 0 ? 0 : Y[i] - w[1], moved: false, slack: ev.pointerType === 'touch' ? 9 : 4 };
+});
+cv.addEventListener('pointermove', ev => {
+  if (touches.has(ev.pointerId)) touches.set(ev.pointerId, [ev.clientX, ev.clientY]);
+  if (pinch && touches.size >= 2) {
+    const [a, b] = [...touches.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]), x = (a[0] + b[0]) / 2, y = (a[1] + b[1]) / 2;
+    cam.x -= (x - pinch.x) / cam.k; cam.y -= (y - pinch.y) / cam.k; zoomAt(x, y, d / (pinch.d || 1)); pinch = { d, x, y }; return;
+  }
+  if (!grab) { const h = ev.pointerType === 'touch' ? -1 : nodeAt(ev.clientX, ev.clientY, 4); if (h !== hover) { hover = h; cv.classList.toggle('over', h >= 0); wake(); } return; }
+  if (!grab.moved) {
+    if (Math.hypot(ev.clientX - grab.x, ev.clientY - grab.y) < grab.slack) return;
+    grab.moved = true; follow = false; goal = null; cv.classList.add('held');
+    if (grab.i >= 0) { held = grab.i; heatTo = big ? .12 : .28; }
+  }
+  if (grab.i >= 0) {
+    const w = toWorld(ev.clientX, ev.clientY), i = grab.i; HX[i] = w[0] + grab.dx; HY[i] = w[1] + grab.dy;
+    if (frozen) { X[i] = HX[i]; Y[i] = HY[i]; }
+  } else { home = false; cam.x -= (ev.clientX - grab.px) / cam.k; cam.y -= (ev.clientY - grab.py) / cam.k; }
+  grab.px = ev.clientX; grab.py = ev.clientY; wake();
+});
+function lift(ev) {
+  touches.delete(ev.pointerId); if (pinch) { if (touches.size < 2) { pinch = null; grab = null; } return; }
+  if (!grab) return; const { i, moved } = grab; letGo(); if (moved || ev.type === 'pointercancel') return;
+  inspect(i); if (i < 0) return;
+  reveal(i);
+}
+cv.addEventListener('pointerup', lift); cv.addEventListener('pointercancel', lift);
+cv.addEventListener('pointerleave', () => { if (!grab && hover >= 0) { hover = -1; wake(); } });
+cv.addEventListener('dblclick', ev => { const i = nodeAt(ev.clientX, ev.clientY, 4); if (i >= 0) setPin(i, !PIN[i]); else zoomAt(ev.clientX, ev.clientY, 1.8, true); });
+cv.addEventListener('wheel', ev => { ev.preventDefault(); const u = ev.deltaMode === 1 ? 18 : ev.deltaMode === 2 ? 300 : 1; zoomAt(ev.clientX, ev.clientY, Math.exp(-clamp(ev.deltaY * u, -160, 160) * (ev.ctrlKey ? .009 : .0018))); }, { passive: false });
+
+/* ---------- Controls ---------- */
+const say = t => { $('say').textContent = t; };
+const zoomMid = f => { const s = insets(); zoomAt((s.l + W - s.r) / 2, (s.t + H - s.b) / 2, f, true); };
+const fitAll = () => { follow = home = true; goal = null; wake(); };
+const setLabels = on => { labels = on; $('tags').setAttribute('aria-pressed', on); wake(); };
+$('reheat').onclick = reheat; $('freeze').onclick = () => setFrozen(!frozen);
+$('in').onclick = () => zoomMid(1.4); $('out').onclick = () => zoomMid(1 / 1.4); $('fit').onclick = fitAll;
+$('tags').onclick = () => setLabels(!labels);
+$('more').onclick = () => { const on = $('tune').hidden; $('tune').hidden = !on; $('more').setAttribute('aria-expanded', on); wake(); };
+$('spread').oninput = ev => { spread = +ev.target.value; setFrozen(false); warmTo(.5); };
+$('push').oninput = ev => { push = +ev.target.value; setFrozen(false); warmTo(.5); };
+$('unpin').onclick = () => { PIN.fill(0); if (sel >= 0) pinText(sel); warmTo(.4); wake(); };
+$('set').onchange = ev => { $('q').value = ''; off.clear(); setFrozen(false); load(ev.target.value === 'load' ? loadData() : tradeData()); $('meta').textContent = big ? 'Generated load test' : 'Sample data, fictional companies'; };
+document.addEventListener('keydown', ev => {
+  if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
+  const t = ev.target, key = ev.key;
+  if (key === 'Escape') { if (!$('tune').hidden) { $('tune').hidden = true; $('more').setAttribute('aria-expanded', false); $('more').focus(); } else if (sel >= 0) inspect(-1); else if (query) { $('q').value = ''; search(); } return; }
+  if (/INPUT|SELECT|TEXTAREA/.test(t.tagName)) return;
+  const pan = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[key];
+  if (pan) { if (t !== cv && t !== document.body) return; const from = goal || cam; home = false; flyTo({ k: from.k, x: from.x + pan[0] * 90 / from.k, y: from.y + pan[1] * 90 / from.k }); }
+  else if (key === '/') $('q').focus();
+  else if (key === ' ') { if (t !== cv && t !== document.body) return; setFrozen(!frozen); }
+  else if (key === '+' || key === '=') zoomMid(1.4); else if (key === '-') zoomMid(1 / 1.4);
+  else if (key === 'f') fitAll(); else if (key === 'r') reheat(); else if (key === 'l') setLabels(!labels);
+  else if (key === 'p' && sel >= 0) setPin(sel, !PIN[sel]); else return;
+  ev.preventDefault();
+});
+
+/* ---------- Start ---------- */
+function resize() {
+  const w = cv.clientWidth || innerWidth, h = cv.clientHeight || innerHeight, d = Math.min(devicePixelRatio || 1, 2);
+  if (w === W && h === H && d === dpr) return;
+  W = w; H = h; dpr = d; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+  const i0 = insets(); shapeOf = Math.max(80, W - 32) / Math.max(80, H - i0.t - 154);
+  const t = W / H < .95; if (t !== tall) { tall = t; if (N) { for (let i = 0; i < N; i++) { const x = X[i]; X[i] = Y[i]; Y[i] = x; } PIN.fill(0); follow = true; warmTo(.6); } }
+  /* Paint now: resizing clears the canvas, and waiting a frame would flash. */
+  if (N) { cancelAnimationFrame(raf); raf = 0; paint(performance.now()); wake(); }
+}
+resize(); readColours(); load(tradeData());
+const sizeWatch = new ResizeObserver(resize); sizeWatch.observe(cv);
+const themeWatch = new MutationObserver(readColours); themeWatch.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class', 'style'] });
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', readColours);
+</script>
+</body>
+</html>
