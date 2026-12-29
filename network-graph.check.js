@@ -1,0 +1,52 @@
+// Checks the data in network-graph.html. Run: node network-graph.check.js [file]
+'use strict';
+const fs = require('fs'), path = require('path');
+const file = process.argv[2] || path.join(__dirname, 'network-graph.html'), page = fs.readFileSync(file, 'utf8'), problems = [];
+const bad = (where, why) => problems.push(`${where}: ${why}`);
+const block = id => { const m = new RegExp(`<script type="[^"]+" id="${id}">\\n([\\s\\S]*?)</script>`).exec(page); if (!m) bad(id, 'block not found'); return m ? m[1] : ''; };
+const lines = id => block(id).split('\n').map((text, i) => ({ text: text.trim(), at: `${id} line ${i + 1}` })).filter(l => l.text);
+
+const TYPES = ['nx', 'prod', 'geo', 'mql', 'sec', 'bank', 'case'], REGIONS = ['', 'br', 'cn', 'ex', 'pa'];   // public kinds only
+const nodes = new Map(), linked = new Set(), seen = new Set();
+
+for (const { text, at } of lines('nodes')) {
+  const f = text.split('|'), [id, type, region = '', name] = f;
+  if (!/^[a-z0-9][a-z0-9-]{0,63}$/.test(id)) bad(at, `“${id}” is not a valid id`);
+  if (nodes.has(id)) bad(at, `the id “${id}” is used twice`);
+  if (!TYPES.includes(type)) bad(at, `the type “${type}” does not belong in this public file`);
+  if (!REGIONS.includes(region)) bad(at, `unknown region “${region}”`);
+  if (!name) bad(at, 'the name is missing');
+  if (f.length > 11) bad(at, 'too many columns, or a | inside a value');
+  if (f[7] && !Number.isFinite(+f[7])) bad(at, `the size “${f[7]}” is not a number`);
+  for (const pair of (f[9] || '').split(';').filter(Boolean)) if (!/^[^=]+=.+$/.test(pair)) bad(at, `the fact “${pair}” is not Label=Value`);
+  nodes.set(id, name);
+}
+for (const { text, at } of lines('links')) {
+  const m = /^([^>|]+)>([^|]+)\|([^|]+)$/.exec(text); if (!m) { bad(at, 'not in the form from>to|label'); continue; }
+  for (const id of [m[1], m[2]]) nodes.has(id) ? linked.add(id) : bad(at, `there is no node “${id}”`);
+  if (m[1] === m[2]) bad(at, 'a node links to itself');
+  if (seen.has(text)) bad(at, 'this link is listed twice'); seen.add(text);
+}
+for (const [id, name] of nodes) if (!linked.has(id)) bad('nodes', `${name} (${id}) has no link`);
+for (const { text, at } of lines('more-info')) {
+  const [id, heading, fact, date = '', link = '', , extra] = text.split('|');
+  if (!nodes.has(id)) bad(at, `there is no node “${id}”`);
+  if (!heading || !fact) bad(at, 'needs a heading and a fact');
+  if (date && !/^(\d\d\/)?\d{4}$/.test(date)) bad(at, `write the date “${date}” as MM/YYYY or YYYY`);
+  if (link && !/^https:\/\/[^\s]+$/.test(link)) bad(at, 'the source is not an https link');
+  if (extra !== undefined) bad(at, 'too many columns, or a | inside a value');
+}
+try {
+  for (const [i, s] of JSON.parse(block('steps')).entries()) {
+    if (!s.title || !Array.isArray(s.text)) bad(`guide step ${i + 1}`, 'needs a title and text');
+    for (const x of [s, ...(s.ask || [])]) if (x.open && x.open !== 'top' && !nodes.has(x.open)) bad(`guide step ${i + 1}`, `opens “${x.open}”, which does not exist`);
+  }
+} catch (e) { bad('steps', 'not valid JSON: ' + e.message); }
+
+for (const id of ['nodes', 'links', 'more-info', 'steps']) for (const { text, at } of lines(id)) {
+  if (/\bICPs?\b/.test(text)) bad(at, 'write MQL, not ICP');
+  if (/[^\s|@]+@[^\s|@]+\.\w{2,}/.test(text)) bad(at, 'contains an email address');
+  if (/\+\d[\d\s().-]{8,}\d|\(\d{2}\)\s?\d{4,5}-?\d{4}/.test(text)) bad(at, 'contains a phone number');
+}
+if (problems.length) { console.error(problems.join('\n') + `\n${problems.length} to fix`); process.exit(1); }
+console.log(`OK: ${nodes.size} nodes, ${seen.size} links, ${lines('more-info').length} details`);
