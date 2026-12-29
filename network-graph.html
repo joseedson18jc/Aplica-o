@@ -687,6 +687,7 @@ let sel = -1, hover = -1, held = -1, query = '', match = null, hits = [];
 let view = 'all', subOf = '';
 
 function load(data, keep) {
+  const aim = keep && goal ? nodes[goal.node]?.id : '';
   const was = keep && new Map(nodes.map((n, i) => [n.id, [X[i], Y[i], PIN[i], HX[i], HY[i]]])), open = keep && sel >= 0 ? nodes[sel].id : '', eye = [follow, home, goal];
   nodes = data.nodes; N = nodes.length; big = N > 400;
   const at = new Map(nodes.map((n, i) => [n.id, i]));
@@ -720,7 +721,8 @@ function load(data, keep) {
   }
   nodes.forEach(n => { n.label = n.name.length > 26 ? n.name.replace(/ [(—].*$/, '') : n.name; if (n.label.length > 38) n.label = n.label.slice(0, 34).trimEnd() + '…'; });
   order = nodes.map((_, i) => i).sort((a, b) => main(b) - main(a) || (RK[b] > 0) - (RK[a] > 0) || near[b].length - near[a].length || nodes[b].size - nodes[a].size);
-  if (!keep) { view = 'all'; subOf = ''; }
+  if (!keep) { view = 'all'; subOf = ''; } else if (view === 'mql' && subOf && !at.has(subOf)) subOf = '';
+  if (keep && eye[2]?.node !== undefined) { const i = at.get(aim); if (i === undefined) eye[2] = null; else eye[2].node = i; }
   sel = hover = held = -1; quadCap = 6 * N + 64;
   QC = new Int32Array(quadCap * 4); QM = f(quadCap); QX = f(quadCap); QY = f(quadCap);
   applyView(); drawViews(); inspect(-1); search();
@@ -1367,7 +1369,7 @@ function applyOne(d, c) {
   if (kind === 'add') {
     const name = clean(c.name, 'name') || fail('It has no name.'), type = String(c.type); if (!Object.hasOwn(TYPES, type)) fail(`“${tidy(type, 30)}” is not a type this graph has.`);
     const twin = d.nodes.find(n => fold(n.name) === fold(name)); if (twin) fail(`${twin.name} is already in the graph.`);
-    let id = typeof c.id === 'string' && ID.test(c.id) ? c.id : fold(name).replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60); if (!ID.test(id) || find(id)) id = 'x-' + (id || 'new').slice(0, 58); if (find(id)) fail('Its id is already taken.');
+    let id = typeof c.id === 'string' && ID.test(c.id) ? c.id : fold(name).replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60); if (!ID.test(id) || find(id)) id = 'x-' + (id || 'new').slice(0, 56); for (let k = 2, root = id; find(id); k++) id = root + '-' + k;
     const n = who = { id, type, region: REGION[c.region] ? c.region : '', name, place: clean(c.place, 'place'), about: clean(c.about, 'about'), sign: '', size: 60, tags: [...(VIEWS.find(v => v.id === type)?.tag ? [VIEWS.find(v => v.id === type).tag] : TYPES[type].tags || [])], facts: [], note: '' };
     d.nodes.push(n); const undo = d.links.length;
     try {
@@ -1398,7 +1400,11 @@ function applyOne(d, c) {
   return { change: out, name: who.name, id: who.id, lines };
 }
 const copyOf = d => ({ nodes: d.nodes.map(n => ({ ...n, tags: [...n.tags], facts: n.facts.map(f => [...f]) })), links: d.links.map(l => ({ ...l })), more: new Map(d.more) });
-function applyAll(d, list) { return (Array.isArray(list) ? list : []).slice(0, 40).map(c => { try { return { ok: true, ...applyOne(d, c) }; } catch (e) { return { ok: false, why: e.message, name: tidy(c?.name || d.nodes.find(n => n.id === c?.id)?.name || c?.id || 'A change', 60) }; } }); }
+function applyAll(d, list) { return (Array.isArray(list) ? list : []).slice(0, 40).map(c => {
+  const n = d.nodes.find(n => n.id === c?.id), was = n && { ...n, facts: n.facts.map(f => [...f]), tags: [...n.tags] }, rows = n && d.more.get(n.id);
+  try { return { ok: true, ...applyOne(d, c) }; } catch (e) {
+    if (n && c.do === 'update') { Object.assign(n, was); if (rows) d.more.set(n.id, rows); else d.more.delete(n.id); }   // a refused change leaves nothing behind
+    return { ok: false, why: e.message, name: tidy(c?.name || d.nodes.find(n => n.id === c?.id)?.name || c?.id || 'A change', 60) }; } }); }
 function current() {
   const d = copyOf(base); touched = new Map();
   for (const u of updates) for (const r of applyAll(d, u.changes)) if (r.ok) touched.set(r.id, u.at);
@@ -1452,14 +1458,16 @@ const day = t => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month
 
 /* ---------- Update with AI ---------- */
 const ICONS = { ai: 'M12 3l1.900 5.600L19.500 10.500l-5.600 1.900L12 18l-1.900-5.600L4.500 10.500l5.600-1.900zM19 16v4M17 18h4', shut: 'm6 6 12 12M18 6 6 18', tick: 'M5 12.500l4.500 4.500L19 7.500', ring: 'M12 5a7 7 0 1 0 0 14 7 7 0 0 0 0-14z' };
-let step = 'ask', plan = [], aiNote = '', stopAsk = null, opener = null, draft = { scope: '', text: '', answer: '', web: false };
+let unseen = false, step = 'ask', plan = [], aiNote = '', stopAsk = null, opener = null, draft = { scope: '', text: '', answer: '', web: false };
 const button = (cls, txt, fn) => { const b = el('button', cls, txt); b.type = 'button'; b.onclick = fn; return b; };
 const shut = (label, fn) => { const b = button('shut', '', fn); b.setAttribute('aria-label', label); b.innerHTML = icon(ICONS.shut); return b; };
 function openAI(scope, text, look) {
   if (big) return; opener = document.activeElement;
-  if (scope !== undefined && scope !== draft.scope) draft = { scope, text: '', answer: '', web: false };
-  if (text !== undefined) draft.text = text; if (look !== undefined) draft.web = look;
-  if (step !== 'wait') { step = 'ask'; aiNote = ''; }
+  if (step !== 'wait' && !unseen) {   // a question still running, or an answer nobody has seen, comes first
+    if (scope !== undefined && scope !== draft.scope) draft = { scope, text: '', answer: '', web: false };
+    if (text !== undefined) draft.text = text; if (look !== undefined) draft.web = look; step = 'ask'; aiNote = '';
+  }
+  unseen = false;
   $('tune').hidden = true; document.body.classList.add('asking'); $('info').classList.add('under'); $('ai').hidden = false; $('update').setAttribute('aria-expanded', true); drawAI(); ($('ai-text') || $('ai').querySelector('h2')).focus({ preventScroll: true });
 }
 function closeAI() { $('ai').hidden = true; document.body.classList.remove('asking'); $('info').classList.remove('under'); $('update').setAttribute('aria-expanded', false); (opener?.isConnected ? opener : cv).focus({ preventScroll: true }); wake(); }
@@ -1479,12 +1487,23 @@ function promptFor(scope, text, look) {
     own ? `The change is about this one:\n${JSON.stringify(own)}\n\nOthers it may link to (id, name, type):` : 'Everything in the graph (id, name, type):', nodes.filter(x => !own || TYPES[x.type].rank).map(x => `${x.id}, ${x.name}, ${x.type}`).join('\n'), '', 'Material:', '<<<', text, '>>>'].join('\n');
 }
 /* AI answers often come with words or a code fence around the JSON */
-function readAnswer(txt) { const a = txt.indexOf('{'), b = txt.indexOf('['), i = a < 0 ? b : b < 0 ? a : Math.min(a, b), j = Math.max(txt.lastIndexOf('}'), txt.lastIndexOf(']')); if (i < 0 || j < i) return null; try { return JSON.parse(txt.slice(i, j + 1)); } catch { return null; } }
+function readAnswer(txt) {
+  for (let i = 0; i < txt.length; i++) {
+    if (txt[i] !== '{' && txt[i] !== '[') continue;
+    for (let j = i, deep = 0, quoted = false; j < txt.length; j++) {
+      const ch = txt[j]; if (quoted) { if (ch === '\\') j++; else if (ch === '"') quoted = false; continue; }
+      if (ch === '"') quoted = true; else if (ch === '{' || ch === '[') deep++;
+      else if ((ch === '}' || ch === ']') && !--deep) { try { const a = JSON.parse(txt.slice(i, j + 1)); if (Array.isArray(a?.changes) || Array.isArray(a) && a.some(c => c?.do)) return a; } catch {} break; }
+    }
+  }
+  return null;
+}
 function review(answer, look) {
   let list = Array.isArray(answer) ? answer : answer?.changes;
   if (!Array.isArray(list)) { step = 'ask'; aiNote = 'The answer was not in the expected format. Try again, or ask for less at a time.'; return drawAI(); }
   let bare = 0; if (look) list = list.map(c => ({ do: 'update', id: draft.scope, more: (Array.isArray(c?.more) ? c.more : []).filter(r => safeLink(r?.link) || (bare++, false)) }));   // from the web: sourced rows about this one only
-  plan = applyAll(current(), list).filter(r => r.ok || !look || !bare).map(r => ({ ...r, on: r.ok })); if (bare) plan.push({ ok: false, name: `${bare} ${bare > 1 ? 'facts' : 'fact'}`, why: 'Claude gave no page as the source.' }); step = 'check'; aiNote = ''; drawAI(); $('ai').querySelector('h2').focus();
+  plan = applyAll(current(), list).filter(r => r.ok || !look || !bare).map(r => ({ ...r, on: r.ok })); if (bare) plan.push({ ok: false, name: `${bare} ${bare > 1 ? 'facts' : 'fact'}`, why: 'Claude gave no page as the source.' }); step = 'check'; aiNote = ''; drawAI();
+  if ($('ai').hidden) { unseen = true; say('Claude has finished. Open Update with AI to check the changes.'); } else $('ai').querySelector('h2').focus();
 }
 const ASK_ERRORS = { not_granted: 'Claude is not allowed to run here. You can still copy the prompt into any AI below.', rate_limited: 'Claude is busy or your usage limit is reached. Try again later.', refused: 'Claude declined this text. Change it and try again.', invalid_json: 'The answer was cut short or not in the expected format. Try again with less text.', session_expired: 'Sign in to Claude again, then retry.', web_search_unavailable: 'Web search is not available here. Untick it and paste a text instead.' };
 async function askNow() {
@@ -1506,7 +1525,8 @@ async function copy(txt, b, done) { try { await navigator.clipboard.writeText(tx
 /* The data blocks of this file, with the accepted updates written in */
 function dataText() {
   const d = current(), one = (...f) => f.map(x => String(x ?? '')).join('|').replace(/\|+$/, '');
-  return ['nodes', ...d.nodes.map(n => one(n.id, n.type, n.region, n.name, n.place, n.about, TYPES[n.type].rank === 1 ? '' : n.sign, n.size || '', n.tags.join(' '), n.facts.map(f => f.join('=')).join(';'), n.note)), '', 'links', ...d.links.map(l => `${l.from}>${l.to}|${l.label}`), '', 'more-info', ...[...d.more].flatMap(([id, rs]) => rs.map(r => one(id, r.heading, r.text, r.date, r.link, r.lang)))].join('\n');
+  /* A script tag inside a value would end the data block early */
+  return ['nodes', ...d.nodes.map(n => one(n.id, n.type, n.region, n.name, n.place, n.about, TYPES[n.type].rank === 1 ? '' : n.sign, n.size || '', n.tags.join(' '), n.facts.map(f => f.join('=')).join(';'), n.note)), '', 'links', ...d.links.map(l => `${l.from}>${l.to}|${l.label}`), '', 'more-info', ...[...d.more].flatMap(([id, rs]) => rs.map(r => one(id, r.heading, r.text, r.date, r.link, r.lang)))].join('\n').replace(/<(?=\/?script|!--)/gi, '‹');
 }
 function drawAI() {
   const box = $('ai'), body = el('div', 'body'), head = el('header'), h = el('h2', '', { ask: 'Update with AI', wait: 'Claude is working', check: 'Check the changes', save: 'Saving' }[step]); h.tabIndex = -1; head.append(h, shut('Close', closeAI));

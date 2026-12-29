@@ -1,9 +1,9 @@
 // Checks the data in network-graph.html. Run: node network-graph.check.js [file]
 'use strict';
 const fs = require('fs'), path = require('path');
-const file = process.argv[2] || path.join(__dirname, 'network-graph.html'), page = fs.readFileSync(file, 'utf8'), problems = [];
+const file = process.argv[2] || path.join(__dirname, 'network-graph.html'), page = fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n'), problems = [];
 const bad = (where, why) => problems.push(`${where}: ${why}`);
-const block = id => { const m = new RegExp(`<script type="[^"]+" id="${id}">\\n([\\s\\S]*?)</script>`).exec(page); if (!m) bad(id, 'block not found'); return m ? m[1] : ''; };
+const block = id => { const m = new RegExp(`<script type="[^"]+" id="${id}">\\n([\\s\\S]*?)</script>`).exec(page); if (!m) bad(id, 'block not found'); else if (!m[1].endsWith('\n')) bad(id, 'a value contains </script'); return m ? m[1] : ''; };
 const lines = id => block(id).split('\n').map((text, i) => ({ text: text.trim(), at: `${id} line ${i + 1}` })).filter(l => l.text);
 
 const TYPES = ['nx', 'prod', 'geo', 'mql', 'sec', 'bank', 'case'], REGIONS = ['', 'br', 'cn', 'ex', 'pa'];   // public kinds only
@@ -16,6 +16,9 @@ for (const { text, at } of lines('nodes')) {
   if (!TYPES.includes(type)) bad(at, `the type “${type}” does not belong in this public file`);
   if (!REGIONS.includes(region)) bad(at, `unknown region “${region}”`);
   if (!name) bad(at, 'the name is missing');
+  if (!f[5]) bad(at, 'the about text is missing');
+  /* A | inside a value moves the rest of the line one column on */
+  if ((f[6] || '').length > 3 || !/^[a-z0-9 -]*$/.test(f[8] || '')) bad(at, 'the columns do not line up; look for a | inside a value');
   if (f.length > 11) bad(at, 'too many columns, or a | inside a value');
   if (f[7] && !Number.isFinite(+f[7])) bad(at, `the size “${f[7]}” is not a number`);
   for (const pair of (f[9] || '').split(';').filter(Boolean)) if (!/^[^=]+=.+$/.test(pair)) bad(at, `the fact “${pair}” is not Label=Value`);
@@ -29,11 +32,12 @@ for (const { text, at } of lines('links')) {
 }
 for (const [id, name] of nodes) if (!linked.has(id)) bad('nodes', `${name} (${id}) has no link`);
 for (const { text, at } of lines('more-info')) {
-  const [id, heading, fact, date = '', link = '', , extra] = text.split('|');
+  const [id, heading, fact, date = '', link = '', lang = '', extra] = text.split('|');
   if (!nodes.has(id)) bad(at, `there is no node “${id}”`);
   if (!heading || !fact) bad(at, 'needs a heading and a fact');
   if (date && !/^(\d\d\/)?\d{4}$/.test(date)) bad(at, `write the date “${date}” as MM/YYYY or YYYY`);
   if (link && !/^https:\/\/[^\s]+$/.test(link)) bad(at, 'the source is not an https link');
+  if (lang && !/^[a-z]{2}$/.test(lang)) bad(at, `“${lang}” is not a language code`);
   if (extra !== undefined) bad(at, 'too many columns, or a | inside a value');
 }
 try {
