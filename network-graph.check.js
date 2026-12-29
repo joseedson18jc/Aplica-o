@@ -3,8 +3,8 @@
 const fs = require('fs'), path = require('path');
 const file = process.argv[2] || path.join(__dirname, 'network-graph.html'), page = fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n'), problems = [];
 const bad = (where, why) => problems.push(`${where}: ${why}`);
-/* A browser ends the block at the first closing tag. If text follows it, that tag was inside a value. */
-const block = id => { const m = new RegExp(`<script type="[^"]+" id="${id}">\\n?([\\s\\S]*?)</script(?=[\\s/>])[^>]*>\\s*(<(?!/script)|$)?`, 'i').exec(page); if (!m) bad(id, 'block not found'); else if (m[2] === undefined) bad(id, 'a value contains </script'); return m ? m[1] : ''; };
+/* A browser ends the block at the first closing tag. If it holds or is followed by text, it was inside a value. */
+const block = id => { const m = new RegExp(`<script type="[^"]+" id="${id}">\\n?([\\s\\S]*?)</script(?=[\\s/>])([^>]*)>\\s*(<(?!/script)|$)?`, 'i').exec(page); if (!m) bad(id, 'block not found'); else if (m[2].trim() || m[3] === undefined) bad(id, 'a value contains </script'); return m ? m[1] : ''; };
 const lines = id => block(id).split('\n').map((text, i) => ({ text: text.trim(), at: `${id} line ${i + 1}` })).filter(l => l.text);
 
 const TYPES = ['nx', 'prod', 'geo', 'mql', 'sec', 'bank', 'case'], REGIONS = ['', 'br', 'cn', 'ex', 'pa'];   // public kinds only
