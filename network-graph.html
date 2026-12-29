@@ -87,6 +87,9 @@
   .asks button:focus-visible{outline-offset:-3px}
   .asks .why{padding:0 20px 14px;font-size:14px;line-height:1.4;display:grid;gap:5px}
   .asks .why span+span{font-size:13px}
+  .rank{display:none;list-style:none;margin:0;gap:6px;background:var(--wash)}
+  .asks .rank button{display:block;width:100%;min-height:36px;padding:0 12px 0 10px;border:0;border-radius:9px;background:var(--ground);font-size:13px;white-space:nowrap}
+  .rank em{display:inline-block;min-width:22px;font-style:normal;font-weight:700}
 
   /* The menus */
   #menus{position:fixed;z-index:3;top:0;left:var(--l);max-width:calc(100% - var(--l) - var(--r));padding:calc(12px + var(--st)) 0 8px 14px;display:grid;gap:4px;justify-items:start;pointer-events:none}
@@ -225,13 +228,16 @@
   @media(max-width:1279px){.open #update .txt,.asking #update .txt,.open #zoom,.asking #zoom{display:none} .open #update,.asking #update{padding:0;flex:0 1 auto;width:var(--tap)}}
 
   /* A phone on its side keeps the column, with less in it */
-  @media(min-width:640px) and (max-height:500px){
+  @media(min-width:560px) and (max-height:500px){
     :root{--l:calc(236px + var(--sl));--tap:36px}
     body.open,body.asking{--r:calc(280px + var(--sr))}
     .name{padding:8px 6px 4px 14px}
     .askhead{padding:6px 14px}
     .askhead p,#meta{display:none}
     .asks button,.asks .why{padding-inline:14px}
+    .rank{display:grid;padding:2px 10px 10px}
+    .rank li:nth-child(n+6){display:none}
+    .asks .rank button{overflow:hidden;text-overflow:ellipsis}
     #menus{padding:calc(6px + var(--st)) 0 0 8px}
     #help .txt{display:none}
     #info .top{padding-top:10px}
@@ -241,14 +247,18 @@
     #tune{bottom:calc(56px + var(--sb));max-height:calc(100% - 64px - var(--sb));overflow-y:auto}
   }
 
-  @media(min-width:640px) and (max-width:899px) and (max-height:500px){
+  @media(min-width:560px) and (max-width:899px) and (max-height:500px){
     :root{--l:calc(208px + var(--sl))}
     body.open,body.asking{--r:calc(252px + var(--sr))}
     .open .tools,.asking .tools{visibility:hidden}
   }
+  @media(min-width:560px) and (max-width:639px) and (max-height:500px){
+    :root{--l:calc(184px + var(--sl))}
+    body.open,body.asking{--r:calc(216px + var(--sr))}
+  }
 
   /* Narrow: the column becomes a bar above the graph and a row of questions below it */
-  @media(max-width:999px) and (min-height:501px),(max-width:639px){
+  @media(max-width:999px) and (min-height:501px),(max-width:559px){
     :root{--l:0px;--head:calc(56px + var(--st))}
     body.open,body.asking{--r:calc(clamp(290px,44vw,360px) + var(--sr))}
     #rail{inset:0 0 auto;width:auto;height:var(--head);padding:var(--st) calc(16px + var(--sr)) 0 calc(16px + var(--sl));flex-direction:row;align-items:center;gap:12px;border:0}
@@ -273,6 +283,8 @@
     #asks .askhead p{order:2;border-left:1px solid var(--line)}
     #asks .asks button{display:flex;flex-direction:column;border:0;border-left:1px solid var(--line)}
     #asks .asks .why{grid-template-columns:repeat(3,220px);gap:16px;padding-left:0;max-width:none}
+    #asks .asks .rank{display:grid;grid:repeat(2,auto)/auto-flow max-content;align-content:center;max-width:none;padding-left:0}
+    #asks .asks .rank button{display:block;border:0}
     #guide{position:fixed;z-index:4;left:0;right:var(--r);bottom:var(--low);max-height:44%;overflow-y:auto;overscroll-behavior:contain;border-radius:16px 16px 0 0}
     #guide .acts{position:sticky;bottom:-12px;margin-bottom:-12px;padding:4px 0 12px;background:var(--wash)}
     #guide{gap:8px;padding-block:6px 12px}
@@ -280,10 +292,10 @@
     .guiding:has(.tools.spot,.tools .spot) #guide{bottom:calc(var(--low) + 66px)}
   }
 
-  @media(max-width:999px) and (min-height:501px),(max-width:639px){#info,.side{padding-top:0}}
+  @media(max-width:999px) and (min-height:501px),(max-width:559px){#info,.side{padding-top:0}}
 
   /* Phone: details slide up from below, and the search opens over the name */
-  @media(max-width:639px){
+  @media(max-width:639px) and (min-height:501px),(max-width:559px){
     body.open,body.asking{--r:0px}
     #rail{gap:2px;padding-inline:16px 8px}
     h1{flex:1;white-space:nowrap}
@@ -310,7 +322,7 @@
     #asks .askhead h2{padding-left:16px}
     #asks .asks .why{grid-template-columns:repeat(3,200px)}
   }
-  @media(max-width:639px) and (prefers-reduced-motion:no-preference){#info,.side{animation-name:up}}
+  @media(max-width:639px) and (min-height:501px) and (prefers-reduced-motion:no-preference),(max-width:559px) and (prefers-reduced-motion:no-preference){#info,.side{animation-name:up}}
 </style>
 </head>
 <body>
@@ -776,8 +788,8 @@ function load(data, keep) {
   nodes.forEach((n, i) => {
     const d = near[i].length;
     TY[i] = Math.max(0, TKEY.indexOf(n.type)); RG[i] = Math.max(0, RKEY.indexOf(n.region || '')); RK[i] = RANKS[TY[i]];
-    /* A company's size follows its score; everything else follows how much it connects */
-    R[i] = big ? 6 + 2.2 * Math.sqrt(d) : RK[i] ? (RK[i] === 5 ? 15 : 17) + 2.2 * Math.sqrt(Math.min(d, 24)) : 9 + clamp((n.size - 50) / 50, 0, 1) * 9;
+    /* A company's size follows its score, set in scores(); everything else follows how much it connects */
+    R[i] = big ? 6 + 2.2 * Math.sqrt(d) : RK[i] ? (RK[i] === 5 ? 15 : 17) + 2.2 * Math.sqrt(Math.min(d, 24)) : 9;
     Q[i] = big ? 60 + 6 * d : RK[i] ? 170 : 34;
   });
   core = big ? -1 : nodes.findIndex(n => n.id === 'nexapay'); if (core >= 0) { R[core] *= N > 100 ? 2 : 1.45; Q[core] = 420; } if (!keep) shiftX = shiftY = 0;
@@ -790,7 +802,6 @@ function load(data, keep) {
     BIAS[e] = da / (da + db);
   }
   nodes.forEach(n => { n.label = n.name.length > 26 ? n.name.replace(/ [(—].*$/, '') : n.name; if (n.label.length > 38) n.label = n.label.slice(0, 34).trimEnd() + '…'; });
-  order = nodes.map((_, i) => i).sort((a, b) => main(b) - main(a) || (RK[b] > 0) - (RK[a] > 0) || near[b].length - near[a].length || nodes[b].size - nodes[a].size);
   if (!keep) { view = 'all'; subOf = ''; } else if (view === 'mql' && subOf && !at.has(subOf)) subOf = '';
   if (keep && eye[2]?.node !== undefined) { const i = at.get(aim); if (i === undefined) eye[2] = null; else eye[2].node = i; }
   sel = hover = held = -1; quadCap = 6 * N + 64;
@@ -821,7 +832,8 @@ let QC, QM, QX, QY, quadCap = 0, qn = 0, qx0 = 0, qy0 = 0, qs = 1;
 const stackC = new Int32Array(512), stackS = new Float32Array(512);
 
 let core = -1, even = 0, shiftX = 0, shiftY = 0;   // NexaPay, and how far the islands move so that it stays in the middle
-let scale = 1, airy = 0, roomy = 1;   // airy, roomy: few nodes on screen, so give them space for their names
+let scale = 1, airy = 0, roomy = 1, short = false;   // short: so few companies that every one keeps its name
+// airy, roomy: few nodes on screen, so give them space for their names
 const HOME = [[0, 0], [-590, 0], [500, -250], [640, 230], [170, 330]];   // by region, on a wide screen
 function homeOf(g) {
   if (big) { const d = (g === 1 ? -1 : g === 2 ? 1 : 0) * 620 * (.55 + .45 * spread); return tall ? [0, d] : [d, 0]; }
@@ -830,11 +842,12 @@ function homeOf(g) {
 /* Best-scoring companies sit closest to their sector. Runs again when a menu changes what is visible. */
 function rings() {
   seen = 0; hubs = []; for (let i = 0; i < N; i++) if (!OFF[i]) { seen++; if (RK[i]) hubs.push(i); }
+  short = !big && seen > hubs.length && seen - hubs.length <= 20;
   if (big) return; scale = clamp(Math.sqrt(seen / 310), .36, 1); airy = seen < 60 ? 1 : 0; roomy = seen < 45 ? 2.1 : seen < 90 ? 1.55 : 1;
   even = new Set(hubs.filter(h => RK[h] === 1).map(h => RG[h])).size !== 1; if (!even) shiftX = shiftY = 0;   // with a single island there is nothing to balance
   for (const h of hubs) {
     BR[h] = 0; if (RK[h] !== 1) continue;
-    const own = near[h].filter(e => { const o = S[e] === h ? T[e] : S[e]; return UP[o] === h && !OFF[o]; }).sort((a, b) => nodes[S[b] === h ? T[b] : S[b]].size - nodes[S[a] === h ? T[a] : S[a]].size);
+    const own = near[h].filter(e => { const o = S[e] === h ? T[e] : S[e]; return UP[o] === h && !OFF[o]; }).sort((a, b) => val(S[b] === h ? T[b] : S[b]) - val(S[a] === h ? T[a] : S[a]));
     own.forEach((e, j) => LEN[e] = (10 + 20 * Math.sqrt(j)) * roomy); BR[h] = own.length ? 40 + 20 * Math.sqrt(own.length) * roomy : 0;
     nodes[h].sign = String(own.length || near[h].filter(e => UP[S[e]] === h || UP[T[e]] === h).length);   // a square's number: the companies it holds
   }
@@ -947,7 +960,7 @@ let W = 1, H = 1, dpr = 1, follow = true, goal = null, home = true;   // home: n
 const cam = { x: 0, y: 0, k: 1 };
 const toWorld = (px, py) => [(px - W / 2) / cam.k + cam.x, (py - H / 2) / cam.k + cam.y];
 
-const narrow = matchMedia('(max-width:999px) and (min-height:501px),(max-width:639px)'), phone = matchMedia('(max-width:639px)');   // same as in the styles
+const narrow = matchMedia('(max-width:999px) and (min-height:501px),(max-width:559px)'), phone = matchMedia('(max-width:639px) and (min-height:501px),(max-width:559px)');   // same as in the styles
 const edge = { r: 0, b: 0 };   // what a notch or a home bar takes, read again after every resize
 /* The space the panels leave free, so the graph is always centred in what can be seen */
 function insets() {
@@ -1079,7 +1092,7 @@ function paint(now) {
   const focus = sel, ease = calm.matches ? 1 : .2;
   for (let i = 0; i < N; i++) {
     SX[i] = X[i] * k + ox; SY[i] = Y[i] * k + oy;
-    const want = focus < 0 && !match ? 1 : (match && match[i]) || i === focus || (focus >= 0 && linked[i]) || i === hover ? 1 : DIM, d = want - LIT[i];
+    const want = focus < 0 && !match ? 1 : (match && match[i]) || i === focus || (focus >= 0 && linked[i]) || i === hover || short && !match && !RK[i] && !RK[focus] ? 1 : DIM, d = want - LIT[i];
     if (d) { if (Math.abs(d) < .02) LIT[i] = want; else { LIT[i] += d * ease; busy = true; } }
   }
 
@@ -1157,7 +1170,7 @@ function badge(i, k) {
   ctx.fillStyle = fill; ctx.beginPath(); shape(ty.shape, x, y, r); ctx.fill();
   if (!ty.solid && !big) { ctx.strokeStyle = C.ink; ctx.lineWidth = clamp(2 * k, 1.4, 3); ctx.stroke(); }
   if (r > (RK[i] ? 5.5 : 8.5)) {
-    const fg = big ? C.ground : ty.solid ? C.ground : C.ink, sign = nodes[i].sign;
+    const fg = big ? C.ground : ty.solid ? C.ground : C.ink, sign = mark(i);
     if (sign) { ctx.fillStyle = fg; ctx.font = `700 ${r * (sign.length > 1 ? .9 : 1.15)}px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(sign, x, y + r * .06); }
     else { const s = r * 1.12 / 24; ctx.setTransform(dpr * s, 0, 0, dpr * s, dpr * (x - 12 * s), dpr * (y - 12 * s)); ctx.strokeStyle = fg; ctx.lineWidth = 2; ctx.stroke(GLYPH[TY[i]]); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); }
   }
@@ -1176,7 +1189,7 @@ function words(k, act) {
   const discs = bn;   // boxes from here on are never covered: the nodes in use, then every label placed
   if (!big) for (const i of shown) if (RK[i]) { const r = R[i] * zk * .9; take(SX[i] - r, SY[i] - r, SX[i] + r, SY[i] + r); }
   const squares = bn;
-  for (const e of [$('menus'), document.querySelector('.tools')]) { const b = e.getBoundingClientRect(); if (b.width) take(b.left, b.top, b.right, b.bottom); }   // no text under the menus or the tools
+  for (const e of [$('menus'), $('meta'), document.querySelector('.tools')]) { const b = e.getBoundingClientRect(); if (b.width) take(b.left, b.top, b.right, b.bottom); }   // no text under the menus, the colour key or the tools
   if (core >= 0 && !OFF[core]) { const r = R[core] * zk * 1.3; take(SX[core] - r, SY[core] - r, SX[core] + r, SY[core] + r); }   // and none over NexaPay
   for (const i of [sel, held, hover]) if (i >= 0) { const r = R[i] * zk + (i === sel ? 5 : 0); take(SX[i] - r, SY[i] - r, SX[i] + r, SY[i] + r); }
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -1184,11 +1197,11 @@ function words(k, act) {
   const free0 = insets(), lo = free0.l - 10, hi = W - free0.r + 10, inside = (i, w) => SX[i] < lo || SX[i] > hi || 2 * w > hi - lo ? SX[i] : clamp(SX[i], lo + w, hi - w);
   const on = new Uint8Array(N); let room = big ? 60 : 200;
   const place = (i, must) => {
-    if (!big && !must && (main(i) || seen < 60)) must = 1;
+    if (!big && !must && (main(i) || seen < 60) && !(short && RK[i] === 1)) must = 1;
     if (on[i] || !room || OFF[i]) return; const y = SY[i]; if (SX[i] < -80 || SX[i] > W + 80 || y < -30 || y > H + 30) return;
     const w = wide(name(i), 1) * m * lean(i) / 2 + 3, x = inside(i, w), r = R[i] * zk * (i === core ? 1.42 : 1) + (i === sel ? 9 : 0) + size * lean(i) * .5 + 5, h = size * lean(i) * .62;
     /* must: 1 may cover discs but no other text, 2 shows whatever is there */
-    for (let pass = 0; pass <= (must ? main(i) === 2 && near[i].length > 4 ? 2 : 1 : 0); pass++) for (let n = 0; n < 2; n++) {
+    for (let pass = 0; pass <= (must ? main(i) === 2 && near[i].length > 4 || short && !RK[i] ? 2 : 1 : 0); pass++) for (let n = 0; n < 2; n++) {
       const side = n ? 1 - SIDE[i] : SIDE[i], cy = side ? y - r : y + r;
       if (free(x - w, cy - h, x + w, cy + h, pass > 1 ? squares : pass ? discs : 0)) { SIDE[i] = side; on[i] = 1; room--; take(x - w, cy - h, x + w, cy + h); return; }
     }
@@ -1199,6 +1212,7 @@ function words(k, act) {
   if (match) for (const i of order) if (match[i]) place(i, hits.length < 25);
   const can = i => LIT[i] > .5 && (big ? R[i] * zk > 5 : few ? main(i) === 2 : RK[i] || !crowded);
   if (core >= 0 && (LIT[core] > .5 || !match)) place(core, 2);
+  if (short) for (const i of order) if (!RK[i] && can(i)) place(i);
   for (const i of order) if (LAB[i] > .5 && can(i)) place(i);
   for (const i of order) { if (!room) break; if (can(i)) place(i); }
 
@@ -1244,6 +1258,7 @@ function words(k, act) {
     if (!LAB[i] || OFF[i]) continue;
     const f = lean(i); if (f !== was) { was = f; ctx.font = `600 ${size * f}px ${FONT}`; }
     const r = R[i] * zk * (i === core ? 1.42 : 1) + (i === sel ? 9 : 0) + size * f * .5 + 5, y = SY[i] + (SIDE[i] ? -r : r), x = inside(i, wide(name(i), 1) * m * f / 2 + 3);
+    if (!on[i] && core >= 0 && !OFF[core]) { const c = R[core] * zk * 1.3; if (Math.abs(x - SX[core]) < c + wide(name(i), 1) * m * f / 2 && Math.abs(y - SY[core]) < c + size * f * .62) { LAB[i] = 0; continue; } }   // a name that is fading out never crosses NexaPay
     ctx.globalAlpha = LAB[i] * (i === core && !match ? 1 : Math.max(LIT[i], .3)); if (!big && (i === core || RK[i] === 1 || RK[i] === 2)) { const w = wide(name(i), 1) * m * f + (i === core ? 20 : 12), z = size * f * 1.36; ctx.fillStyle = i === core ? C.ink : C.ground; ctx.beginPath(); ctx.roundRect(x - w / 2, y - z / 2, w, z, z * .32); ctx.fill(); }
     else { ctx.strokeStyle = C.ground; ctx.strokeText(name(i), x, y); }
     ctx.fillStyle = i === core ? C.ground : C.ink; ctx.fillText(name(i), x, y);
@@ -1295,6 +1310,13 @@ $('clear').addEventListener('click', () => { $('q').value = ''; search(); $('q')
 
 /* ---------- Menus ---------- */
 const profiles = () => nodes.filter(n => n.type === 'mql').map(n => [n.name, n.id]);
+let VAL = [], SGN = [];   // the score a company shows in this view, as size and as text
+const val = i => RK[i] ? nodes[i].size : VAL[i], mark = i => RK[i] ? nodes[i].sign : SGN[i];
+function scores() {
+  nodes.forEach((n, i) => { VAL[i] = n.size; SGN[i] = n.sign; });
+    if (!big) for (let i = 0; i < N; i++) if (!RK[i]) R[i] = 9 + clamp((VAL[i] - 50) / 50, 0, 1) * 9;
+  order = nodes.map((_, i) => i).sort((a, b) => main(b) - main(a) || (RK[b] > 0) - (RK[a] > 0) || (RK[a] || big ? near[b].length - near[a].length : 0) || val(b) - val(a));
+}
 function applyView() {
   const v = VIEWS.find(v => v.id === view), only = (...t) => { for (let i = 0; i < N; i++) OFF[i] = t.includes(TKEY[TY[i]]) ? 0 : 1; };
   const other = (e, i) => S[e] === i ? T[e] : S[e];
@@ -1309,7 +1331,7 @@ function applyView() {
     else nodes.forEach((n, i) => { if (n.tags.includes(v.tag) && (!subOf || n.tags.includes(subOf))) OFF[i] = 0; });
     climb(); if (view === 'chan') nodes.forEach((n, i) => { if (n.type === 'bank') OFF[i] = 0; });
   }
-  rings();
+  scores(); rings();
 }
 /* The rows run off the side when there is no room: keep the chosen one in sight */
 function showPicked() { for (const row of [$('views'), $('subs')]) { const b = row.querySelector('[aria-pressed=true]'); if (b) row.scrollLeft = b.offsetLeft - row.offsetLeft - (row.clientWidth - b.offsetWidth) / 2; } }
@@ -1324,7 +1346,7 @@ function drawViews() {
 }
 /* The details panel starts below the menus, however many rows they take */
 function setView(v, s = '') {
-  view = v; subOf = s; applyView(); drawViews(); if (sel >= 0 && OFF[sel]) inspect(-1); search();
+  view = v; subOf = s; applyView(); drawViews(); if (sel >= 0) { const q = quiet; quiet = true; inspect(OFF[sel] ? -1 : sel); quiet = q; } search();
   follow = home = true; goal = null; if (frozen) setFrozen(false); warmTo(.7); wake();
   say(`${seen} shapes shown`); did('menu'); if (!quiet) askOff();
 }
@@ -1339,7 +1361,7 @@ function inspect(i) {
   if (i < 0) { if (!box.hidden && home) { follow = true; goal = null; } box.hidden = true; wake(); return; }
   for (const e of near[i]) linked[S[e]] = linked[T[e]] = 1;
   const n = nodes[i], ty = TYPES[TKEY[TY[i]]], top = el('div', 'top'), pic = el('div', 'pic ' + RKEY[RG[i]]), head = el('div'), x = el('button', 'x');
-  if (n.sign) pic.textContent = n.sign; else pic.innerHTML = icon(ty.d);
+  if (mark(i)) pic.textContent = mark(i); else pic.innerHTML = icon(ty.d);
   head.append(el('h2', '', n.name), el('p', '', [ty.one, UP[i] >= 0 && !RK[i] ? nodes[UP[i]].name : '', n.place].filter(Boolean).join(' · ')));
   x.type = 'button'; x.setAttribute('aria-label', 'Close details'); x.innerHTML = icon('m6 6 12 12M18 6 6 18'); x.onclick = () => { inspect(-1); cv.focus({ preventScroll: true }); };
   top.append(pic, head, x);
@@ -1350,12 +1372,12 @@ function inspect(i) {
   if (!big) { let look;  const b = button('wide', '', () => look ? openAI(n.id, 'What it offers for payments between Brazil and China, prices, licences in Brazil, bank partners, and news from the last 12 months.', true) : openAI(n.id)); b.innerHTML = icon(ICONS.ai) + (look ? 'Enrich with AI' : 'Update with AI'); act.append(b); }
   const list = el('ul'); list.setAttribute('aria-label', 'Linked nodes');
   const far = e => S[e] === i ? T[e] : S[e];
-  [...near[i]].filter(e => !OFF[far(e)]).sort((a, b) => (RK[far(b)] > 0) - (RK[far(a)] > 0) || nodes[far(b)].size - nodes[far(a)].size || (S[a] === i ? 0 : 1) - (S[b] === i ? 0 : 1)).forEach(e => {
+  [...near[i]].filter(e => !OFF[far(e)]).sort((a, b) => (RK[far(b)] > 0) - (RK[far(a)] > 0) || val(far(b)) - val(far(a)) || (S[a] === i ? 0 : 1) - (S[b] === i ? 0 : 1)).forEach(e => {
     const outward = S[e] === i, o = outward ? T[e] : S[e], li = el('li'), b = el('button', 'row'), t = el('div');
     b.type = 'button'; b.innerHTML = icon(outward ? 'M5 12h14M13 6l6 6-6 6' : 'M19 12H5M11 6l-6 6 6 6');
     t.append(el('small', '', outward ? links[e].label : nodes[o].name + ' ' + links[e].label), document.createTextNode(outward ? nodes[o].name : 'this node'));
     if (!outward) t.replaceChildren(document.createTextNode(nodes[o].name), el('small', '', links[e].label + (UP[o] === i || UP[i] === o ? '' : ' ' + n.name)));
-    b.append(t); if (nodes[o].size && nodes[o].sign) b.append(el('em', '', nodes[o].sign));
+    b.append(t); if (nodes[o].size && mark(o)) b.append(el('em', '', mark(o)));
     b.onclick = () => { inspect(o); flyToNode(o); }; b.onpointerenter = () => { hover = o; wake(); }; b.onpointerleave = () => { hover = -1; wake(); };
     li.append(b); list.append(li);
   });
@@ -1565,7 +1587,7 @@ function promptFor(scope, text, look) {
 }
 /* AI answers often come with words or a code fence around the JSON */
 function readAnswer(txt) {
-  let best = null, cut = false;   // the last list wins: an answer may repeat the example first
+  let best = null; txt = txt.replace(/[\s`]+$/, '');   // the last list wins: an answer may repeat the example first
   for (let i = 0; i < txt.length; i++) {
     if (txt[i] !== '{' && txt[i] !== '[') continue;
     let j = i, deep = 0, quoted = false;
@@ -1573,13 +1595,28 @@ function readAnswer(txt) {
       const ch = txt[j]; if (quoted) { if (ch === '\\') j++; else if (ch === '"') quoted = false; continue; }
       if (ch === '"') quoted = true; else if (ch === '{' || ch === '[') deep++;
       else if ((ch === '}' || ch === ']') && !--deep) {
-        try { const a = JSON.parse(txt.slice(i, j + 1)), list = Array.isArray(a) ? a : a?.changes; if (Array.isArray(list) && (list.some(c => c?.do) || list === a?.changes && !list.length)) { best = a; cut = false; i = j; } } catch {}
+        try { const a = JSON.parse(txt.slice(i, j + 1)), list = Array.isArray(a) ? a : a?.changes; if (Array.isArray(list) && (list.some(c => c?.do) || list === a?.changes && !list.length)) { best = a; i = j; } } catch {}
         break;
       }
     }
-    if (j >= txt.length && /^\{\s*"changes"\s*:\s*\[\s*(\{|$)/.test(txt.slice(i, i + 60))) cut = true;   // this list never ends, so the answer was cut off
+    if (j >= txt.length && neverEnds(txt.slice(i))) return null;   // cut off: neither its inside nor an earlier example is the answer
   }
-  return cut ? null : best;
+  return best;
+}
+/* True for JSON that is right up to where the text stops. Words that only look like JSON are not. */
+function neverEnds(txt) {
+  const token = /\s*(?:([[\]{},:])|"(?:[^"\\]|\\[^])*("|\\?$)|-?\d[\d.eE+-]*|true|false|null|[a-z-]{1,4}$|$)/y, open = []; let need = 'value';
+  while (token.lastIndex < txt.length) {
+    const m = token.exec(txt); if (!m) return false;
+    const c = m[1] ?? (m[2] === undefined ? '' : '"'), value = need === 'value' || need === 'value or ]';
+    if (c === '{' || c === '[') { if (!value) return false; open.push(c); need = c === '{' ? 'key or }' : 'value or ]'; }
+    else if (c === '}' || c === ']') { if (open.pop() !== (c === '}' ? '{' : '[') || need !== ',' && !need.endsWith(' or ' + c)) return false; need = ','; }
+    else if (c === ',') { if (need !== ',') return false; need = open.at(-1) === '{' ? 'key' : 'value'; }
+    else if (c === ':') { if (need !== ':') return false; need = 'value'; }
+    else if (c === '"' && need.startsWith('key')) need = ':';
+    else if (value) need = ','; else return false;
+  }
+  return true;
 }
 function review(answer, look) {
   let list = Array.isArray(answer) ? answer : answer?.changes;
@@ -1663,7 +1700,7 @@ function legend(kind) {
 }
 function goTo(v, s, open) {
   quiet = true; if ($('q').value) { $('q').value = ''; } if (view !== v || subOf !== (s || '')) setView(v, s || ''); else search();
-  const i = open === 'top' ? order.filter(i => !OFF[i] && !RK[i]).sort((a, b) => nodes[b].size - nodes[a].size)[0] ?? -1 : nodes.findIndex(n => n.id === open);
+  const i = open === 'top' ? order.filter(i => !OFF[i] && !RK[i]).sort((a, b) => val(b) - val(a))[0] ?? -1 : nodes.findIndex(n => n.id === open);
   inspect(i >= 0 && !OFF[i] ? i : -1); fitAll(); quiet = false;
 }
 const leaveTest = () => { if (big) { $('set').value = 'trade'; load(current()); $('update').hidden = false; } };
@@ -1682,10 +1719,16 @@ const LANGS = { en: 'en', zh: 'zh-CN', pt: 'pt-BR' }, starters = lessons.find(l 
 const tri = (tag, cls, t) => { const e = el(tag, cls); for (const [k, lang] of Object.entries(LANGS)) { const s = el('span', '', t[k]); s.lang = lang; e.append(s); } return e; };
 function askList(box, l) {
   const top = el('div', 'askhead'), list = el('div', 'asks'); top.append(tri('h2', 'tri', l.title3), tri('p', 'tri', l.text3));
-  l.ask.forEach(a => { const b = button('tri', '', () => { leaveTest(); if (!$('ai').hidden) closeAI(); goTo(a.view, a.sub, a.open); askOff(); b.setAttribute('aria-pressed', true); const p = tri('p', 'tri why', a.why); p.setAttribute('role', 'status'); b.after(p); if (narrow.matches) $('asks').scrollLeft = b.offsetLeft; else { p.scrollIntoView({ block: 'nearest' }); b.scrollIntoView({ block: 'nearest' }); } }); b.replaceChildren(...tri('span', '', a.q).childNodes); b.setAttribute('aria-pressed', false); list.append(b); });
+  l.ask.forEach(a => { const b = button('tri', '', () => { leaveTest(); if (!$('ai').hidden) closeAI(); goTo(a.view, a.sub, a.open); askOff(); b.setAttribute('aria-pressed', true); const p = tri('p', 'tri why', a.why); p.setAttribute('role', 'status'); b.after(p); if (a.open === 'top') b.after(ranked()); if (narrow.matches) $('asks').scrollLeft = b.offsetLeft; else { p.scrollIntoView({ block: 'nearest' }); b.scrollIntoView({ block: 'nearest' }); } }); b.replaceChildren(...tri('span', '', a.q).childNodes); b.setAttribute('aria-pressed', false); list.append(b); });
   box.append(top, list);
 }
-function askOff() { document.querySelectorAll('.asks .why').forEach(p => p.remove()); document.querySelectorAll('.asks [aria-pressed=true]').forEach(b => b.setAttribute('aria-pressed', false)); }
+/* The best companies on screen, highest first. Shown where the map is too small for all their names. */
+function ranked() {
+  const list = el('ol', 'rank'); list.setAttribute('aria-label', 'Highest first');
+  order.filter(i => !OFF[i] && !RK[i]).slice(0, 15).forEach(i => { const li = el('li'), id = nodes[i].id, b = button('', '', () => { const at = nodes.findIndex(n => n.id === id); if (at < 0 || OFF[at]) return; inspect(at); flyToNode(at); }); b.append(el('em', '', mark(i)), ' ' + nodes[i].label); li.append(b); list.append(li); });
+  return list;
+}
+function askOff() { document.querySelectorAll('.asks .why,.asks .rank').forEach(p => p.remove()); document.querySelectorAll('.asks [aria-pressed=true]').forEach(b => b.setAttribute('aria-pressed', false)); }
 if (starters) askList($('asks'), starters); else $('asks').hidden = true;
 const lowWatch = new ResizeObserver(() => { document.documentElement.style.setProperty('--low', narrow.matches ? $('asks').offsetHeight + 'px' : '0px'); wake(); }); lowWatch.observe($('asks'));
 const rowWatch = new ResizeObserver(showPicked); rowWatch.observe($('views')); rowWatch.observe($('subs'));
