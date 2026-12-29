@@ -39,6 +39,7 @@ for (const { text, at } of lines('more-info')) {
 try {
   for (const [i, s] of JSON.parse(block('steps')).entries()) {
     if (!s.title || !Array.isArray(s.text)) bad(`guide step ${i + 1}`, 'needs a title and text');
+    if (s.ask) for (const t of [s.title3, s.text3, ...s.ask.flatMap(a => [a.q, a.why])]) if (!['en', 'zh', 'pt'].every(l => t?.[l]?.trim())) bad(`guide step ${i + 1}`, `“${t?.en || 'a question'}” needs en, zh and pt`);
     for (const x of [s, ...(s.ask || [])]) if (x.open && x.open !== 'top' && !nodes.has(x.open)) bad(`guide step ${i + 1}`, `opens “${x.open}”, which does not exist`);
   }
 } catch (e) { bad('steps', 'not valid JSON: ' + e.message); }

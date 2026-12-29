@@ -23,6 +23,7 @@ The data is in four `<script>` blocks near the top of the page. The comment abov
 4. Write short, plain sentences. Write MQL, not ICP.
 5. Do not use `|` inside a value. In `facts`, separate pairs with `;` and write each as `Label=Value`.
 6. If you change what a control does, update the matching guide step.
+7. The questions that stay on screen are the `ask` list in the last step. Write each question and answer in English (`en`), Simplified Chinese (`zh`) and Brazilian Portuguese (`pt`).
 
 Then run this. It must end with `OK`:
 

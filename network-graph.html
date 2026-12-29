@@ -183,18 +183,37 @@
   #guide .key svg{width:26px;height:26px;overflow:visible}
   #guide .key text{font:700 9.500px var(--font);fill:currentColor;stroke:none;text-anchor:middle}
   #guide .key i{width:20px;height:20px;border-radius:50%;background:var(--c);margin:3px}
-  #guide .asks{display:grid;gap:6px}
-  #guide .asks button{width:100%;min-height:44px;padding:8px 12px;border-radius:10px;text-align:left;font-weight:600;line-height:1.3;box-shadow:inset 0 0 0 1px var(--line)}
-  #guide .asks button:hover{background:var(--wash)}
-  #guide .asks [aria-pressed=true]{background:var(--ink);color:var(--ground)}
-  #guide .asks p{padding:8px 12px 4px;font-size:14px}
+  .tri span{display:block}
+  .tri span+span{font-weight:400;color:var(--muted)}
+  .askhead h2{font-size:15px;line-height:1.35;font-weight:700;letter-spacing:0;outline:0}
+  .askhead p{font-size:13px;line-height:1.4;color:var(--muted);padding-top:6px}
+  .asks{display:grid;gap:6px}
+  .asks button{width:100%;padding:8px 12px;border-radius:10px;text-align:left;font-size:14px;font-weight:600;line-height:1.35;box-shadow:inset 0 0 0 1px var(--line)}
+  .asks button:hover{background:var(--wash)}
+  .asks [aria-pressed=true],.asks [aria-pressed=true]:hover{background:var(--ink);color:var(--ground)}
+  .asks [aria-pressed=true] span+span{color:inherit;opacity:.8}
+  .asks .why{padding:4px 12px 8px;font-size:14px;line-height:1.4;display:grid;gap:5px}
+  #asks{position:fixed;z-index:2;left:16px;top:84px;width:308px;max-height:calc(100% - 172px);overflow-y:auto;overscroll-behavior:contain;padding:12px 10px 10px;display:grid;gap:10px;align-content:start}
+  #asks .askhead{padding:0 6px}
+  .guiding #asks,.crowd #asks{display:none}
   #guide .acts{justify-content:flex-end;position:sticky;bottom:-14px;margin-bottom:-14px;padding:4px 0 14px;background:var(--surface)}
 
   @media(max-width:1420px){
+    #asks{top:var(--head,140px);max-height:calc(100% - var(--head,140px) - 88px)}
     header{gap:10px}
     .find{max-width:none}
     #views{order:3;margin:0;flex:0 1 auto;max-width:100%;overflow-x:auto;scrollbar-width:none}
     #subs{order:4;justify-content:flex-start}
+  }
+  @media(max-width:1100px){
+    #asks{top:auto;bottom:84px;right:16px;width:auto;max-height:none;padding:8px;display:flex;gap:6px;overflow:auto hidden;scrollbar-width:thin}
+    #asks .askhead{flex:none;width:132px;align-self:center}
+    #asks .askhead h2{font-size:13px}
+    #asks .askhead p{display:none}
+    #asks .asks{display:flex}
+    #asks .asks button{flex:none;width:232px;padding:6px 11px;font-size:13px;line-height:1.3}
+    #asks .asks .why{flex:none;grid-template-columns:repeat(3,190px);gap:12px;padding:6px 10px;font-size:13px;line-height:1.35}
+    #info,.side{max-height:calc(100% - var(--top,84px) - 88px - var(--low,0px))}
   }
   @media(max-width:640px){
     header{top:12px;left:12px;right:12px;gap:8px}
@@ -222,6 +241,9 @@
     .guiding #info{top:12px;bottom:auto;max-height:28%}
     .guiding .name,.guiding .find:not(.spot),.guiding #views:not(.spot),.guiding #views:not(.spot)~#subs{display:none}
     .guiding.open .find,.asking .tools{display:none}
+    #asks{left:12px;right:12px;bottom:76px;padding:6px}
+    #info{bottom:calc(76px + var(--low,0px));max-height:32%}
+    .asking #asks{display:none}
   }
 </style>
 </head>
@@ -251,6 +273,7 @@
 
 <aside id="info" class="card" aria-label="Details" hidden></aside>
 <section id="ai" class="card side" role="dialog" aria-label="Update with AI" hidden></section>
+<section id="asks" class="card" aria-label="Questions to start with"></section>
 <section id="guide" class="card" role="dialog" aria-label="Guide" hidden></section>
 
 <div id="tune" class="card" role="group" aria-label="Simulation settings" hidden>
@@ -434,6 +457,7 @@ kieslect|In their words|“Stability and responsiveness reduce uncertainty in ca
   "title": "What you are looking at",
   "text": [
    "This is a map of NexaPay: its companies, products, markets, partners and customers. Each shape is one of them, and each line is a link between two.",
+   "NexaPay is the big black square in the middle. Its ring has two colours because it links Latin America and Asia.",
    "Ten short steps show how to read it and how to use it. The graph stays live, so try things as you go."
   ],
   "view": "all"
@@ -450,7 +474,7 @@ kieslect|In their words|“Stability and responsiveness reduce uncertainty in ca
  {
   "title": "Size and position",
   "text": [
-   "Size follows the number of links. NexaPay is the largest because the most lines meet there.",
+   "NexaPay is always the largest. For the rest, size follows the number of links.",
    "Linked things pull together and the rest push apart, so neighbours are usually related. Left, right, up and down mean nothing."
   ],
   "view": "all"
@@ -521,30 +545,72 @@ kieslect|In their words|“Stability and responsiveness reduce uncertainty in ca
   "view": "all",
   "ask": [
    {
-    "q": "Where can customers pay by payment link?",
+    "q": {
+     "en": "Where can customers pay by payment link?",
+     "zh": "哪些国家的客户可以用付款链接付款？",
+     "pt": "Em quais países dá para pagar por link de pagamento?"
+    },
     "view": "all",
     "open": "paylink",
-    "why": "Follow the lines labelled “collects in”. Each ends at a country."
+    "why": {
+     "en": "Follow the lines labelled “collects in”. Each ends at a country.",
+     "zh": "沿着标有“collects in”的连线看，每条都通向一个国家。",
+     "pt": "Siga as linhas com o rótulo “collects in”. Cada uma termina em um país."
+    }
    },
    {
-    "q": "Which country also has payouts?",
+    "q": {
+     "en": "Which country also has payouts?",
+     "zh": "哪个国家还支持代付？",
+     "pt": "Qual país também tem payouts?"
+    },
     "view": "all",
     "open": "api",
-    "why": "Only one line is labelled “pays out in”, and it ends at Brazil."
+    "why": {
+     "en": "Only one line is labelled “pays out in”, and it ends at Brazil.",
+     "zh": "只有一条连线标有“pays out in”，它通向巴西。",
+     "pt": "Só uma linha tem o rótulo “pays out in”, e ela termina no Brasil."
+    }
    },
    {
-    "q": "Who keeps the merchant's account?",
+    "q": {
+     "en": "Who keeps the merchant's account?",
+     "zh": "商户的账户由谁管理？",
+     "pt": "Quem mantém a conta do lojista?"
+    },
     "view": "nx",
     "open": "gowd",
-    "why": "NexaPay is not a bank. A partner institution reviews each application and keeps the account."
+    "why": {
+     "en": "NexaPay is not a bank. A partner institution reviews each application and keeps the account.",
+     "zh": "NexaPay 不是银行。合作机构审核每份申请并管理账户。",
+     "pt": "A NexaPay não é um banco. Uma instituição parceira analisa cada pedido e mantém a conta."
+    }
    },
    {
-    "q": "What do customers say?",
+    "q": {
+     "en": "What do customers say?",
+     "zh": "客户怎么说？",
+     "pt": "O que dizem os clientes?"
+    },
     "view": "nx",
     "open": "kieslect",
-    "why": "Customer stories hang from Marketplace collections. Each has the problem, what changed and a quote."
+    "why": {
+     "en": "Customer stories hang from Marketplace collections. Each has the problem, what changed and a quote.",
+     "zh": "客户案例连接在“Marketplace collections”上。每个案例都写明问题、改变和一句客户评价。",
+     "pt": "As histórias de clientes ficam ligadas a “Marketplace collections”. Cada uma traz o problema, o que mudou e uma citação."
+    }
    }
-  ]
+  ],
+  "title3": {
+   "en": "Questions to start with",
+   "zh": "从这些问题开始",
+   "pt": "Perguntas para começar"
+  },
+  "text3": {
+   "en": "Pick one and see where the answer is.",
+   "zh": "选一个，看看答案在哪里。",
+   "pt": "Escolha uma e veja onde está a resposta."
+  }
  }
 ]
 </script>
@@ -643,6 +709,7 @@ function load(data, keep) {
     R[i] = big ? 6 + 2.2 * Math.sqrt(d) : RK[i] ? (RK[i] === 5 ? 15 : 17) + 2.2 * Math.sqrt(Math.min(d, 24)) : 9 + clamp((n.size - 50) / 50, 0, 1) * 9;
     Q[i] = big ? 60 + 6 * d : RK[i] ? 170 : 34;
   });
+  core = big ? -1 : nodes.findIndex(n => n.id === 'nexapay'); if (core >= 0) { R[core] *= N > 100 ? 2 : 1.45; Q[core] = 420; } document.body.classList.toggle('crowd', big); if (!keep) shiftX = shiftY = 0;
   if (!big) for (let e = 0; e < M; e++) { const a = S[e], b = T[e]; if (!RK[b] && RK[a] === 1 && UP[b] < 0) UP[b] = a; else if (!RK[a] && RK[b] === 1 && UP[a] < 0) UP[a] = b; }
   text = nodes.map((n, i) => fold([n.name, TYPES[n.type]?.one, UP[i] >= 0 ? nodes[UP[i]].name : '', n.place, REGION[n.region], n.about, n.note, ...n.tags, ...n.facts.flat()].filter(Boolean).join(' ')));
   for (let e = 0; e < M; e++) {
@@ -681,16 +748,18 @@ let alpha = 1, heatTo = 0, frozen = false, spread = 1, push = 1, tall = false;
 let QC, QM, QX, QY, quadCap = 0, qn = 0, qx0 = 0, qy0 = 0, qs = 1;
 const stackC = new Int32Array(512), stackS = new Float32Array(512);
 
+let core = -1, even = 0, shiftX = 0, shiftY = 0;   // NexaPay, and how far the islands move so that it stays in the middle
 let scale = 1, airy = 0, roomy = 1;   // airy, roomy: few nodes on screen, so give them space for their names
-const HOME = [[30, -70], [-590, 0], [500, -250], [640, 230], [170, 330]];   // by region, on a wide screen
+const HOME = [[0, 0], [-590, 0], [500, -250], [640, 230], [170, 330]];   // by region, on a wide screen
 function homeOf(g) {
   if (big) { const d = (g === 1 ? -1 : g === 2 ? 1 : 0) * 620 * (.55 + .45 * spread); return tall ? [0, d] : [d, 0]; }
-  const h = HOME[g], k = scale * (.55 + .45 * spread); return tall ? [h[1] * k, h[0] * k] : [h[0] * k, h[1] * k];
+  const h = HOME[g], k = scale * (.55 + .45 * spread); return tall ? [h[1] * k + shiftX, h[0] * k + shiftY] : [h[0] * k + shiftX, h[1] * k + shiftY];
 }
 /* Best-scoring companies sit closest to their sector. Runs again when a menu changes what is visible. */
 function rings() {
   seen = 0; hubs = []; for (let i = 0; i < N; i++) if (!OFF[i]) { seen++; if (RK[i]) hubs.push(i); }
   if (big) return; scale = clamp(Math.sqrt(seen / 310), .36, 1); airy = seen < 60 ? 1 : 0; roomy = seen < 45 ? 2.1 : seen < 90 ? 1.55 : 1;
+  even = new Set(hubs.filter(h => RK[h] === 1).map(h => RG[h])).size !== 1; if (!even) shiftX = shiftY = 0;   // with a single island there is nothing to balance
   for (const h of hubs) {
     BR[h] = 0; if (RK[h] !== 1) continue;
     const own = near[h].filter(e => { const o = S[e] === h ? T[e] : S[e]; return UP[o] === h && !OFF[o]; }).sort((a, b) => nodes[S[b] === h ? T[b] : S[b]].size - nodes[S[a] === h ? T[a] : S[a]].size);
@@ -731,6 +800,10 @@ function tick() {
     const l = Math.sqrt(dx * dx + dy * dy) || .01, f = (l - LEN[e] * spread - R[s] - R[t]) / l * alpha * STR[e], b = BIAS[e];
     dx *= f; dy *= f; VX[t] -= dx * b; VY[t] -= dy * b; VX[s] += dx * (1 - b); VY[s] += dy * (1 - b);
   }
+  if (core >= 0 && !OFF[core] && even) {   // compare the edges of the whole graph with NexaPay, and move the islands to even them out
+    let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (let i = 0; i < N; i++) if (!OFF[i] && i !== held && !PIN[i]) { a = Math.min(a, X[i]); c = Math.max(c, X[i]); b = Math.min(b, Y[i]); d = Math.max(d, Y[i]); }
+    if (a < c) { const w = .05 * Math.min(1, alpha * 4); shiftX = clamp(shiftX - (a + c) / 2 * w, -700, 700); shiftY = clamp(shiftY - (b + d) / 2 * w, -700, 700); }
+  }
   const homes = RKEY.map((_, g) => homeOf(g)), pull = (big ? .03 : .05) * alpha;
   if (!big) {
     MX.fill(0); MY.fill(0); MN.fill(0);
@@ -742,7 +815,13 @@ function tick() {
   /* Islands keep clear of each other */
   if (!big) for (let a = 0; a < hubs.length; a++) for (let b = a + 1; b < hubs.length; b++) {
     const i = hubs[a], j = hubs[b], dx = X[j] - X[i] || .1, dy = Y[j] - Y[i], need = Math.max(BR[i], R[i]) + Math.max(BR[j], R[j]) + (BR[i] && BR[j] ? RG[i] === RG[j] ? 22 : 56 : 48 + airy * 72), d2 = dx * dx + dy * dy;
-    if (d2 < need * need) { const l = Math.sqrt(d2), p = (need - l) / l * .16 * Math.min(1, alpha * 3), w = BR[i] / (BR[i] + BR[j] + 1) || .5; VX[i] -= dx * p * (1 - w); VY[i] -= dy * p * (1 - w); VX[j] += dx * p * w; VY[j] += dy * p * w; }
+    if (d2 < need * need) { const l = Math.sqrt(d2), p = (need - l) / l * .16 * Math.min(1, alpha * 3), w = i === core ? 1 : j === core ? 0 : BR[i] / (BR[i] + BR[j] + 1) || .5; VX[i] -= dx * p * (1 - w); VY[i] -= dy * p * (1 - w); VX[j] += dx * p * w; VY[j] += dy * p * w; }
+  }
+  if (core >= 0) { const c = .4 * Math.min(1, alpha * 8); VX[core] -= (X[core] + VX[core]) * c; VY[core] -= (Y[core] + VY[core]) * c;
+    if (!OFF[core]) for (let i = 0; i < N; i++) {   // clear space around it
+      if (i === core || OFF[i]) continue; const dx = X[i] - X[core] || .1, dy = Y[i] - Y[core], l = Math.sqrt(dx * dx + dy * dy), need = R[core] * 1.5 + R[i] + (RG[i] ? FIELD : 0) + 14;
+      if (l < need) { const p = (need - l) / l * .3 * Math.min(1, alpha * 6); VX[i] += dx * p; VY[i] += dy * p; }
+    }
   }
   buildQuad();
   const far = (big ? 700 : 900) ** 2, gap = big ? 3 : 9 * (roomy * 2 - 1), pushA = push * alpha;
@@ -799,6 +878,7 @@ const toWorld = (px, py) => [(px - W / 2) / cam.k + cam.x, (py - H / 2) / cam.k 
 function insets() {
   const top = document.querySelector('header').getBoundingClientRect().bottom + 14, r = { l: 16, r: 16, t: top, b: 82 };
   if (!$('info').hidden && $('ai').hidden) { const b = $('info').getBoundingClientRect(); if (W > 640) r.r = W - b.left + 12; else if (tour) r.t = b.bottom + 10; else r.b = H - b.top + 8; }
+  const q = $('asks').getBoundingClientRect(); if (q.width) { if (W > 1100) r.l = q.right + 40; else if (W > 640 || $('info').hidden) r.b = H - q.top + 8; }
   if (tour && !$('guide').hidden) { const b = $('guide').getBoundingClientRect(); if (W > 640) r.l = b.right + 44; else r.b = H - b.top + 8; }
   if (!$('ai').hidden && W > 640) r.r = W - $('ai').getBoundingClientRect().left + 12;
   return r;
@@ -809,6 +889,7 @@ function fitCam(list) {
   const see = i => { if (OFF[i]) return; a = Math.min(a, X[i]); c = Math.max(c, X[i]); b = Math.min(b, Y[i]); d = Math.max(d, Y[i]); };
   if (list) list.forEach(see); else for (let i = 0; i < N; i++) see(i);
   if (a === Infinity) return null;
+  if (!list && core >= 0 && !OFF[core] && even) { const w = Math.max(X[core] - a, c - X[core]), h = Math.max(Y[core] - b, d - Y[core]); a = X[core] - w; c = X[core] + w; b = Y[core] - h; d = Y[core] + h; }
   const s = insets(); if (list) { s.l += 44; s.r += 44; s.t += 24; s.b += 34; }
   const w = Math.max(80, W - s.l - s.r), h = Math.max(80, H - s.t - s.b);
   const k = clamp(Math.min(w / (c - a + 2 * pad), h / (d - b + 2 * pad)), .04, 1.6);
@@ -990,8 +1071,12 @@ const hot = [], shown = []; let linked = new Uint8Array(0);
 function badge(i, k) {
   const ty = TYPES[TKEY[TY[i]]], x = SX[i], y = SY[i], up = i === held ? 1.12 : i === hover ? 1.06 : 1, r = Math.max(R[i] * zk, 3) * up, fill = big ? C.dot[RG[i]] : ty.solid ? C.ink : C.ground;
   const under = big ? C.ground : C.field[RG[i]];
+  if (i === core) {   // a ring in both region colours: NexaPay links Latin America and Asia
+    const o = r * 1.32; ctx.globalAlpha = 1; ctx.fillStyle = C.ground; ctx.beginPath(); ctx.arc(x, y, o * 1.1, 0, 6.2832); ctx.fill();
+    ctx.globalAlpha = match ? Math.max(LIT[i], .3) : 1; ctx.lineWidth = r * .17; ctx.strokeStyle = '#FFC414'; ctx.beginPath(); ctx.arc(x, y, o, 1.65, 4.63); ctx.stroke(); ctx.strokeStyle = '#F4713B'; ctx.beginPath(); ctx.arc(x, y, o, -1.49, 1.49); ctx.stroke();
+  }
   if (LIT[i] < 1) { ctx.globalAlpha = 1; ctx.fillStyle = under; ctx.beginPath(); shape(ty.shape, x, y, r); ctx.fill(); }
-  ctx.globalAlpha = Math.max(LIT[i], .2);
+  ctx.globalAlpha = i === core && !match ? 1 : Math.max(LIT[i], .2);   // NexaPay fades only during a search
   if (i === sel) { ctx.strokeStyle = C.ink; ctx.lineWidth = clamp(3 * k, 2.5, 5); ctx.beginPath(); shape(ty.shape, x, y, r + clamp(6 * k, 5, 9)); ctx.stroke(); }
   ctx.fillStyle = fill; ctx.beginPath(); shape(ty.shape, x, y, r); ctx.fill();
   if (!ty.solid && !big) { ctx.strokeStyle = C.ink; ctx.lineWidth = clamp(2 * k, 1.4, 3); ctx.stroke(); }
@@ -1017,13 +1102,13 @@ function words(k, act) {
   const squares = bn;
   for (const i of [sel, held, hover]) if (i >= 0) { const r = R[i] * zk + (i === sel ? 5 : 0); take(SX[i] - r, SY[i] - r, SX[i] + r, SY[i] + r); }
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  const crowded = !big && seen > 110 && k < 1.05, lean = i => main(i) === 2 ? 1.22 : 1, name = i => nodes[i].label;
+  const crowded = !big && seen > 110 && k < 1.05, lean = i => i === core ? W > 640 ? 1.5 : 1.25 : main(i) === 2 ? 1.22 : 1, name = i => nodes[i].label;
   const inside = (i, w) => SX[i] < 0 || SX[i] > W || 2 * w > W - 12 ? SX[i] : clamp(SX[i], w + 5, W - w - 5);
   const on = new Uint8Array(N); let room = big ? 60 : 200;
   const place = (i, must) => {
     if (!big && !must && (main(i) || seen < 60)) must = 1;
     if (on[i] || !room || OFF[i]) return; const y = SY[i]; if (SX[i] < -80 || SX[i] > W + 80 || y < -30 || y > H + 30) return;
-    const w = wide(name(i), 1) * m * lean(i) / 2 + 3, x = inside(i, w), r = R[i] * zk + (i === sel ? 9 : 0) + size * lean(i) * .5 + 5, h = size * lean(i) * .62;
+    const w = wide(name(i), 1) * m * lean(i) / 2 + 3, x = inside(i, w), r = R[i] * zk * (i === core ? 1.42 : 1) + (i === sel ? 9 : 0) + size * lean(i) * .5 + 5, h = size * lean(i) * .62;
     /* must: 1 may cover discs but no other text, 2 shows whatever is there */
     for (let pass = 0; pass <= (must ? main(i) === 2 && near[i].length > 4 ? 2 : 1 : 0); pass++) for (let n = 0; n < 2; n++) {
       const side = n ? 1 - SIDE[i] : SIDE[i], cy = side ? y - r : y + r;
@@ -1035,6 +1120,7 @@ function words(k, act) {
   if (sel >= 0) for (const e of near[sel]) place(S[e] === sel ? T[e] : S[e], near[sel].length < 40);
   if (match) for (const i of order) if (match[i]) place(i, hits.length < 25);
   const can = i => LIT[i] > .5 && (big ? R[i] * zk > 5 : RK[i] || !crowded);
+  if (core >= 0 && (LIT[core] > .5 || !match)) place(core, 2);
   for (const i of order) if (LAB[i] > .5 && can(i)) place(i);
   for (const i of order) { if (!room) break; if (can(i)) place(i); }
 
@@ -1079,10 +1165,10 @@ function words(k, act) {
     const want = on[i], d = want - LAB[i]; if (d) { LAB[i] = Math.abs(d) <= step ? want : LAB[i] + Math.sign(d) * step; if (LAB[i] !== want) busy = true; }
     if (!LAB[i] || OFF[i]) continue;
     const f = lean(i); if (f !== was) { was = f; ctx.font = `600 ${size * f}px ${FONT}`; }
-    const r = R[i] * zk + (i === sel ? 9 : 0) + size * f * .5 + 5, y = SY[i] + (SIDE[i] ? -r : r), x = inside(i, wide(name(i), 1) * m * f / 2 + 3);
-    ctx.globalAlpha = LAB[i] * Math.max(LIT[i], .3); if (!big && (RK[i] === 1 || RK[i] === 2)) { const w = wide(name(i), 1) * m * f + 12, z = size * f * 1.36; ctx.fillStyle = C.ground; ctx.beginPath(); ctx.roundRect(x - w / 2, y - z / 2, w, z, z * .32); ctx.fill(); ctx.strokeStyle = C.line; ctx.lineWidth = 1; ctx.stroke(); ctx.lineWidth = 5; }
+    const r = R[i] * zk * (i === core ? 1.42 : 1) + (i === sel ? 9 : 0) + size * f * .5 + 5, y = SY[i] + (SIDE[i] ? -r : r), x = inside(i, wide(name(i), 1) * m * f / 2 + 3);
+    ctx.globalAlpha = LAB[i] * (i === core && !match ? 1 : Math.max(LIT[i], .3)); if (!big && (i === core || RK[i] === 1 || RK[i] === 2)) { const w = wide(name(i), 1) * m * f + (i === core ? 20 : 12), z = size * f * 1.36; ctx.fillStyle = i === core ? C.ink : C.ground; ctx.beginPath(); ctx.roundRect(x - w / 2, y - z / 2, w, z, z * .32); ctx.fill(); ctx.strokeStyle = C.line; ctx.lineWidth = 1; ctx.stroke(); ctx.lineWidth = 5; }
     else { ctx.strokeStyle = C.ground; ctx.strokeText(name(i), x, y); }
-    ctx.fillStyle = C.ink; ctx.fillText(name(i), x, y);
+    ctx.fillStyle = i === core ? C.ground : C.ink; ctx.fillText(name(i), x, y);
   }
   return busy;
 }
@@ -1161,7 +1247,7 @@ function topOf() { document.body.style.setProperty('--top', Math.round(document.
 function setView(v, s = '') {
   view = v; subOf = s; applyView(); drawViews(); if (sel >= 0 && OFF[sel]) inspect(-1); search();
   follow = home = true; goal = null; if (frozen) setFrozen(false); warmTo(.7); wake();
-  say(`${seen} shapes shown`); did('menu');
+  say(`${seen} shapes shown`); did('menu'); if (!quiet) askOff();
 }
 $('views').addEventListener('click', ev => { const b = ev.target.closest('button'); if (b) setView(b.dataset.v); });
 $('subs').addEventListener('click', ev => { const b = ev.target.closest('button'); if (b) { setView(view, b.dataset.v === subOf ? '' : b.dataset.v); $('subs').querySelector('[aria-pressed=true]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } });
@@ -1477,23 +1563,28 @@ function goTo(v, s, open) {
   const i = open === 'top' ? order.filter(i => !OFF[i] && !RK[i]).sort((a, b) => nodes[b].size - nodes[a].size)[0] ?? -1 : nodes.findIndex(n => n.id === open);
   inspect(i >= 0 && !OFF[i] ? i : -1); fitAll(); quiet = false;
 }
-function startGuide(at = 0) { if (big) { $('set').value = 'trade'; load(current()); } if (!$('ai').hidden) closeAI(); $('tune').hidden = true; tour = { at, was: tour?.was || [view, subOf], ok: false }; seenGuide(); showLesson(at); }
+function startGuide(at = 0) { if (big) { $('set').value = 'trade'; load(current()); } if (!$('ai').hidden) closeAI(); $('tune').hidden = true; tour = { at, was: tour?.was || [view, subOf], ok: false }; showLesson(at); }
 function endGuide() { const was = tour?.was; tour = null; $('guide').hidden = true; document.body.classList.remove('guiding'); document.querySelector('.spot')?.classList.remove('spot'); if (was) { goTo(...was); $('help').focus({ preventScroll: true }); } wake(); }
 function showLesson(at) {
   const l = lessons[at], box = $('guide'); tour.at = at; tour.ok = false; document.body.classList.add('guiding'); document.querySelector('.spot')?.classList.remove('spot'); if (l.spot) document.querySelector(l.spot)?.classList.add('spot');
   const bar = el('div', 'bar'), h = el('h2', '', l.title); h.tabIndex = -1; bar.append(el('p', '', `Guide, ${at + 1} of ${lessons.length}`), shut('Close the guide', endGuide));
   box.replaceChildren(bar, h, ...l.text.map(t => el('p', '', t))); if (l.legend) box.append(legend(l.legend));
   if (l.try) { const t = el('div', 'try'); t.innerHTML = icon(ICONS.ring); t.append(el('span', '', l.try)); t.setAttribute('role', 'status'); box.append(t); }
-  if (l.ask) { const d = el('div', 'asks'); l.ask.forEach(a => { const b = button('', a.q, () => { d.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); d.querySelector('p')?.remove(); const p = el('p', '', a.why); b.after(p); goTo(a.view, a.sub, a.open); p.scrollIntoView({ block: 'nearest' }); }); b.setAttribute('aria-pressed', false); d.append(b); }); box.append(d); }
+  if (l.ask) { box.replaceChildren(bar); askList(box, l); h.remove(); box.querySelector('h2').tabIndex = -1; }
   const acts = el('div', 'acts'); if (at) acts.append(button('plain', 'Back', () => showLesson(at - 1))); acts.append(at < lessons.length - 1 ? button('main', 'Next', () => showLesson(at + 1)) : button('main', 'Finish', endGuide)); box.append(acts);
-  box.hidden = false; box.scrollTop = 0; h.focus({ preventScroll: true }); goTo(l.view, l.sub, l.open);
+  box.hidden = false; box.scrollTop = 0; box.querySelector('h2').focus({ preventScroll: true }); goTo(l.view, l.sub, l.open);
 }
-const seenGuide = () => { try { localStorage.setItem(LOCAL + 'guide', '1'); } catch {} };
-function inviteGuide() {
-  try { if (localStorage.getItem(LOCAL + 'guide')) return; } catch { return; }
-  const box = $('guide'), a = el('div', 'acts'); a.append(button('plain', 'Not now', () => { seenGuide(); box.hidden = true; cv.focus({ preventScroll: true }); }), button('main', 'Start the guide', () => startGuide()));
-  box.replaceChildren(el('h2', '', 'New to this graph?'), el('p', '', 'A short guide shows how to read it and how to use it.'), a); box.hidden = false;
+/* The starting questions stay on screen, each in English, Chinese and Brazilian Portuguese */
+const LANGS = { en: 'en', zh: 'zh-CN', pt: 'pt-BR' }, starters = lessons.find(l => l.ask);
+const tri = (tag, cls, t) => { const e = el(tag, cls); for (const [k, lang] of Object.entries(LANGS)) { const s = el('span', '', t[k]); s.lang = lang; e.append(s); } return e; };
+function askList(box, l) {
+  const top = el('div', 'askhead'), list = el('div', 'asks'); top.append(tri('h2', 'tri', l.title3), tri('p', 'tri', l.text3));
+  l.ask.forEach(a => { const b = button('tri', '', () => { if (!$('ai').hidden) closeAI(); goTo(a.view, a.sub, a.open); askOff(); b.setAttribute('aria-pressed', true); const p = tri('p', 'tri why', a.why); p.setAttribute('role', 'status'); b.after(p); p.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }); b.replaceChildren(...tri('span', '', a.q).childNodes); b.setAttribute('aria-pressed', false); list.append(b); });
+  box.append(top, list);
 }
+function askOff() { document.querySelectorAll('.asks .why').forEach(p => p.remove()); document.querySelectorAll('.asks [aria-pressed=true]').forEach(b => b.setAttribute('aria-pressed', false)); }
+askList($('asks'), starters);
+new ResizeObserver(() => { document.documentElement.style.setProperty('--low', innerWidth <= 1100 && $('asks').offsetHeight ? $('asks').offsetHeight + 8 + 'px' : '0px'); wake(); }).observe($('asks'));
 $('help').onclick = () => tour ? endGuide() : startGuide();
 
 /* ---------- Pointer ---------- */
@@ -1583,7 +1674,7 @@ function resize() {
   /* Paint now: resizing clears the canvas, and waiting a frame would flash. */
   if (N) { cancelAnimationFrame(raf); raf = 0; paint(performance.now()); wake(); }
 }
-resize(); readColours(); base = tradeData(); load(current()); listen('updates'); fetchMore(); inviteGuide();
+resize(); readColours(); base = tradeData(); load(current()); listen('updates'); fetchMore();
 const sizeWatch = new ResizeObserver(resize); sizeWatch.observe(cv);
 const themeWatch = new MutationObserver(readColours); themeWatch.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class', 'style'] });
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', readColours);
