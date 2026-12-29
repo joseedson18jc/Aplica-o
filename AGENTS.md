@@ -21,7 +21,7 @@ The data is in four `<script>` blocks near the top of the page. The comment abov
 2. Give every new node at least one link.
 3. Put each new fact in `more-info` with its date and the page it came from. Do not guess or round.
 4. Write short, plain sentences. Write MQL, not ICP.
-5. Do not use `|` inside a value. In `facts`, separate pairs with `;` and write each as `Label=Value`.
+5. Do not use `|` inside a value. In `facts`, separate pairs with `;` and write each as `Label=Value`. `sign` has at most 3 characters. `tags` are words separated by spaces, with only a-z, 0-9 and hyphens.
 6. If you change what a control does, update the matching guide step.
 7. The questions that stay on screen are the `ask` list in the last step. Write each question and answer in English (`en`), Simplified Chinese (`zh`) and Brazilian Portuguese (`pt`).
 

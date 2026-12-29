@@ -3,7 +3,8 @@
 const fs = require('fs'), path = require('path');
 const file = process.argv[2] || path.join(__dirname, 'network-graph.html'), page = fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n'), problems = [];
 const bad = (where, why) => problems.push(`${where}: ${why}`);
-const block = id => { const m = new RegExp(`<script type="[^"]+" id="${id}">\\n([\\s\\S]*?)</script>`).exec(page); if (!m) bad(id, 'block not found'); else if (!m[1].endsWith('\n')) bad(id, 'a value contains </script'); return m ? m[1] : ''; };
+/* A browser ends the block at the first closing tag. If text follows it, that tag was inside a value. */
+const block = id => { const m = new RegExp(`<script type="[^"]+" id="${id}">\\n?([\\s\\S]*?)</script(?=[\\s/>])[^>]*>\\s*(<(?!/script)|$)?`, 'i').exec(page); if (!m) bad(id, 'block not found'); else if (m[2] === undefined) bad(id, 'a value contains </script'); return m ? m[1] : ''; };
 const lines = id => block(id).split('\n').map((text, i) => ({ text: text.trim(), at: `${id} line ${i + 1}` })).filter(l => l.text);
 
 const TYPES = ['nx', 'prod', 'geo', 'mql', 'sec', 'bank', 'case'], REGIONS = ['', 'br', 'cn', 'ex', 'pa'];   // public kinds only
@@ -17,10 +18,11 @@ for (const { text, at } of lines('nodes')) {
   if (!REGIONS.includes(region)) bad(at, `unknown region “${region}”`);
   if (!name) bad(at, 'the name is missing');
   if (!f[5]) bad(at, 'the about text is missing');
-  /* A | inside a value moves the rest of the line one column on */
-  if ((f[6] || '').length > 3 || !/^[a-z0-9 -]*$/.test(f[8] || '')) bad(at, 'the columns do not line up; look for a | inside a value');
+  /* A | inside a value moves the rest of the line one column on, so these two also catch that */
+  if ((f[6] || '').length > 3) bad(at, `the sign “${f[6]}” has more than 3 characters, or there is a | inside a value before it`);
+  if (!/^[a-z0-9 -]*$/.test(f[8] || '')) bad(at, `the tags “${f[8]}” may only have a-z, 0-9 and hyphens, or there is a | inside a value before them`);
   if (f.length > 11) bad(at, 'too many columns, or a | inside a value');
-  if (f[7] && !Number.isFinite(+f[7])) bad(at, `the size “${f[7]}” is not a number`);
+  if (f[7] && !Number.isFinite(+f[7])) bad(at, `the size “${f[7]}” is not a number, or there is a | inside a value before it`);
   for (const pair of (f[9] || '').split(';').filter(Boolean)) if (!/^[^=]+=.+$/.test(pair)) bad(at, `the fact “${pair}” is not Label=Value`);
   nodes.set(id, name);
 }
@@ -41,7 +43,8 @@ for (const { text, at } of lines('more-info')) {
   if (extra !== undefined) bad(at, 'too many columns, or a | inside a value');
 }
 try {
-  for (const [i, s] of JSON.parse(block('steps')).entries()) {
+  const steps = JSON.parse(block('steps')); if (!steps.some(s => s.ask?.length)) bad('steps', 'no step has an ask list, so no questions would stay on screen');
+  for (const [i, s] of steps.entries()) {
     if (!s.title || !Array.isArray(s.text)) bad(`guide step ${i + 1}`, 'needs a title and text');
     if (s.ask) for (const t of [s.title3, s.text3, ...s.ask.flatMap(a => [a.q, a.why])]) if (!['en', 'zh', 'pt'].every(l => t?.[l]?.trim())) bad(`guide step ${i + 1}`, `“${t?.en || 'a question'}” needs en, zh and pt`);
     for (const x of [s, ...(s.ask || [])]) if (x.open && x.open !== 'top' && !nodes.has(x.open)) bad(`guide step ${i + 1}`, `opens “${x.open}”, which does not exist`);
